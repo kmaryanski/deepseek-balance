@@ -18,9 +18,9 @@ windows/
 ├── Cargo.toml
 ├── src/                          main.rs, state.rs, config.rs, client.rs, tray.rs
 ├── assets/
-│   ├── normal.ico                16/20/24/32/48 px, derived from ../shared/brand/whale-mark.png
-│   ├── alert.ico                 same, red
-│   └── brand.png                 full-color mark for menus/dialogs
+│   ├── normal.ico                16/20/24/32/48 px rounded-square chip glyph (geometry in ../shared/brand/README.md)
+│   ├── alert.ico                 same, red (#FF453A)
+│   └── brand.png                 full-colour microchip mark for menus/dialogs (same design doc)
 ├── tests/                        parsing + latch tests against ../shared/fixtures
 └── README.md
 ```

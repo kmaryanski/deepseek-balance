@@ -4,7 +4,7 @@ This is the behavioral contract for every platform implementation (macOS today, 
 
 ## 1. Purpose
 
-A menu bar / system tray app that watches the USD balance of a DeepSeek API account. It shows the balance only when clicked, refreshes it every 30 minutes, turns its icon red when the balance falls below a user-configurable threshold, and sends one system notification per threshold crossing.
+A menu bar / system tray app that watches the USD balance of a DeepSeek API account. It shows the balance only when clicked, refreshes it periodically (every 30 minutes by default, configurable in minutes), turns its icon red when the balance falls below a user-configurable threshold, and sends one system notification per threshold crossing.
 
 ## 2. DeepSeek API
 
@@ -44,7 +44,8 @@ Only an `ok` result may change the icon state or trigger a notification. Errors 
 
 ## 3. Refresh schedule
 
-- Every **30 minutes** (`1800 s`), aligned to nothing in particular. Timer implementations should allow leeway (a few minutes) so the OS can coalesce the wake-up; a late refresh is fine, a missed one is not.
+- Every **`refreshMinutes` minutes** (`refreshMinutes × 60 s`), aligned to nothing in particular. `refreshMinutes` is an integer from 1 to 1440; default **30** (`1800 s`). When the value changes the next refresh is scheduled one full new interval after the change.
+- Timer implementations should allow leeway of `min(180 s, 10 % of the interval)` so the OS can coalesce the wake-up; a late refresh is fine, a missed one is not.
 - Additionally on: app launch, manual Refresh, and wake from sleep (if more than ~1 minute has passed since the last successful fetch).
 - Requests must not overlap; a manual refresh during an in-flight request is ignored.
 - Request timeout: 15 seconds.
@@ -71,14 +72,15 @@ The menu bar / tray shows **only an icon — no text, no balance, no account nam
 
 | Balance state | Icon |
 |---|---|
-| `ok`, not below threshold | Monochrome (template) whale mark, system-tinted |
-| `ok`, below threshold | Same whale mark, red |
+| `ok`, not below threshold | Monochrome (template) rounded-square chip with a cut-out `$`, system-tinted |
+| `ok`, below threshold | Same chip mark, red |
 | Error before any successful fetch | Neutral monochrome mark |
 | Error after a successful fetch | Last confirmed state (§2) |
 
-- macOS: template PNG (`isTemplate = true`) for the normal state; non-template red-tinted PNG for the alert state.
-- Windows (later): `normal.ico` / `alert.ico` containing 16, 20, 24, 32, 48 px sizes.
-- If brand assets are missing, both icons fall back to a monochrome/red `dollarsign.circle` system symbol.
+- macOS: template PNG (`isTemplate = true`) for the normal state (20 pt canvas, `$` transparent so the menu bar shows through); non-template red-tinted PNG (`#FF453A`) for the alert state.
+- The app icon, notification icon, and popover mark are a matching original microchip symbol (three legs per side, `$`). Menu bar and app icons are original artwork generated procedurally (`shared/brand/README.md`); no DeepSeek artwork is used.
+- Windows (later): `normal.ico` / `alert.ico` containing 16, 20, 24, 32, 48 px sizes, from the same design.
+- If icon assets are missing, both menu bar icons fall back to a monochrome/red `dollarsign.circle` system symbol.
 
 ## 6. Popover / menu contents
 
@@ -87,6 +89,7 @@ Only shown after a click on the icon.
 - **Balance:** USD `total_balance`, large; caption `Topped-up $… · Granted $…`; a plain-language status label that names the alert amount: `Above your $X alert`, `Below your $X alert`, `Checking…`, `Offline — showing last known`, or `No USD balance`. (No jargon such as "healthy", and no balance-vs-threshold bar.)
 - **Last updated:** relative time of the last successful fetch, or the error message when the last attempt failed.
 - **Alert below:** editable USD amount bound to `thresholdUSD`, with − and + buttons that step the amount by $1 (never below $0). Input accepts `.` or `,` as the decimal separator (`10.50` and `10,50` both mean $10.50), an optional leading `$`, and grouping separators when both are present (`1,234.56`, `1.234,56`).
+- **Refresh every:** whole minutes bound to `refreshMinutes`, range 1–1440, with − and + buttons that step by 1 minute (clamped to the range). Invalid input is flagged and leaves the stored value and timer unchanged. Default 30.
 - **Notifications:** toggle bound to `notificationsEnabled`. If the OS has denied notification permission, show a hint instead of silently failing.
 - **API key:** once a key is saved it is not shown in the settings rows. A **Change API Key** button (footer) swaps the settings for a masked entry with Save and Cancel, bound to `apiKey`; stored only in the local config file (§7).
 - **Open at Login:** toggle (macOS `SMAppService.mainApp`; Windows `HKCU\…\Run`).
@@ -102,9 +105,12 @@ Only shown after a click on the icon.
   {
     "apiKey": "sk-…",
     "thresholdUSD": 10,
-    "notificationsEnabled": true
+    "notificationsEnabled": true,
+    "refreshMinutes": 30
   }
   ```
+
+- `refreshMinutes` is optional in older files: missing reads as `30`; values outside 1–1440 are clamped into the range.
 
 - **macOS location:** `~/Library/Application Support/DeepSeekBalance/config.json`
 - **Windows location (planned):** `%APPDATA%\DeepSeekBalance\config.json`

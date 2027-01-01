@@ -5,20 +5,40 @@ public struct Config: Codable, Equatable {
     public var apiKey: String
     public var thresholdUSD: Decimal
     public var notificationsEnabled: Bool
+    /// Minutes between automatic balance refreshes. Clamped to `refreshMinutesRange`.
+    public var refreshMinutes: Int
 
     public static let defaultThresholdUSD: Decimal = 10
-    public static let `default` = Config(apiKey: "", thresholdUSD: defaultThresholdUSD, notificationsEnabled: true)
+    public static let defaultRefreshMinutes = 30
+    public static let refreshMinutesRange = 1...1440
+    public static let `default` = Config(
+        apiKey: "",
+        thresholdUSD: defaultThresholdUSD,
+        notificationsEnabled: true,
+        refreshMinutes: defaultRefreshMinutes
+    )
 
-    public init(apiKey: String, thresholdUSD: Decimal, notificationsEnabled: Bool) {
+    public init(
+        apiKey: String,
+        thresholdUSD: Decimal,
+        notificationsEnabled: Bool,
+        refreshMinutes: Int = Config.defaultRefreshMinutes
+    ) {
         self.apiKey = apiKey
         self.thresholdUSD = thresholdUSD
         self.notificationsEnabled = notificationsEnabled
+        self.refreshMinutes = Self.clampedRefreshMinutes(refreshMinutes)
+    }
+
+    public static func clampedRefreshMinutes(_ value: Int) -> Int {
+        min(max(value, refreshMinutesRange.lowerBound), refreshMinutesRange.upperBound)
     }
 
     enum CodingKeys: String, CodingKey {
         case apiKey
         case thresholdUSD
         case notificationsEnabled
+        case refreshMinutes
     }
 
     /// Tolerant decoding: missing keys fall back to their defaults, so older or hand-edited files load.
@@ -28,6 +48,8 @@ public struct Config: Codable, Equatable {
         let threshold = try container.decodeIfPresent(Decimal.self, forKey: .thresholdUSD) ?? Self.defaultThresholdUSD
         self.thresholdUSD = max(0, threshold)
         self.notificationsEnabled = try container.decodeIfPresent(Bool.self, forKey: .notificationsEnabled) ?? true
+        let refresh = try container.decodeIfPresent(Int.self, forKey: .refreshMinutes) ?? Self.defaultRefreshMinutes
+        self.refreshMinutes = Self.clampedRefreshMinutes(refresh)
     }
 }
 

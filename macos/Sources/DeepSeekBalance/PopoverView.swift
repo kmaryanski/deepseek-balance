@@ -57,23 +57,19 @@ struct PopoverView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Theme.accent.opacity(0.14))
-                    .frame(width: 30, height: 24)
-                if let brand = IconAssets.whaleBrand {
-                    Image(nsImage: brand)
-                        .resizable()
-                        .interpolation(.high)
-                        .aspectRatio(contentMode: .fit)
-                        .frame(height: 13)
-                        .accessibilityLabel("DeepSeek whale logo")
-                } else {
-                    Image(systemName: "dollarsign.circle.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .accessibilityLabel("DeepSeek API Balance")
-                }
+            if let brand = IconAssets.brandChip {
+                Image(nsImage: brand)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 24, height: 24)
+                    .accessibilityLabel("DeepSeek API Balance icon")
+            } else {
+                Image(systemName: "dollarsign.circle.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 24, height: 24)
+                    .accessibilityLabel("DeepSeek API Balance icon")
             }
             Text("DeepSeek API Balance")
                 .font(.system(size: 13, weight: .semibold))
@@ -278,6 +274,67 @@ struct PopoverView: View {
                 errorLine("Enter a valid amount, for example 10 or 10.00.")
             }
 
+            SettingRow(icon: "clock", title: "Refresh every") {
+                HStack(spacing: 0) {
+                    TextField("30", text: Binding(
+                        get: { state.refreshMinutesText },
+                        set: { state.setRefreshMinutesText($0) }
+                    ))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 34)
+                    .help("Minutes between automatic balance refreshes (1–1440)")
+                    .accessibilityLabel("Refresh interval in minutes")
+                    Text("min")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 3)
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.12))
+                        .frame(width: 1, height: 16)
+                        .padding(.horizontal, 4)
+                    Button {
+                        state.adjustRefreshMinutes(by: -1)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.system(size: 10, weight: .semibold))
+                            .frame(width: 22, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Decrease refresh interval by 1 minute")
+                    .accessibilityLabel("Decrease refresh interval")
+                    Button {
+                        state.adjustRefreshMinutes(by: 1)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 10, weight: .semibold))
+                            .frame(width: 22, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Increase refresh interval by 1 minute")
+                    .accessibilityLabel("Increase refresh interval")
+                }
+                .padding(.leading, 8)
+                .frame(height: Theme.fieldHeight)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Color.primary.opacity(0.06))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(state.refreshMinutesIsValid ? .clear : Theme.danger.opacity(0.85), lineWidth: 1)
+                )
+            }
+            if !state.refreshMinutesIsValid {
+                errorLine("Enter whole minutes between 1 and 1440.")
+            }
+
             SettingRow(icon: "bell", title: "Notifications") {
                 Toggle("", isOn: Binding(
                     get: { state.config.notificationsEnabled },
@@ -399,14 +456,14 @@ struct PopoverView: View {
 
     private var onboarding: some View {
         VStack(spacing: 12) {
-            if let brand = IconAssets.whaleBrand {
+            if let brand = IconAssets.brandChip {
                 Image(nsImage: brand)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
-                    .frame(height: 44)
-                    .padding(.top, 10)
-                    .accessibilityLabel("DeepSeek whale logo")
+                    .frame(width: 56, height: 56)
+                    .padding(.top, 8)
+                    .accessibilityLabel("DeepSeek API Balance icon")
             }
             Text("Connect your DeepSeek account")
                 .font(.system(size: 15, weight: .semibold))

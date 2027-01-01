@@ -1,6 +1,6 @@
 # DeepSeek API Balance for macOS
 
-Native menu bar app: **icon only** in the menu bar (DeepSeek whale mark, no text), SwiftUI popover with the balance on click. Built with a Swift package + `build.sh` that assembles `DeepSeekBalance.app`; no Xcode project and no third-party dependencies.
+Native menu bar app: **icon only** in the menu bar (original rounded-square chip with a `$`, no text), SwiftUI popover with the balance on click. Built with a Swift package + `build.sh` that assembles `DeepSeekBalance.app`; no Xcode project and no third-party dependencies.
 
 Behavior follows [`../SPEC.md`](../SPEC.md).
 
@@ -18,11 +18,11 @@ macos/
 ├── install.sh                        builds, copies to /Applications, relaunches from there
 ├── Resources/
 │   ├── Info.plist                    LSUIElement = true, bundle id com.kmaryanski.deepseekapibalance
-│   ├── AppIcon.icns                  app icon (Notification Center, notifications, Open panel)
-│   └── Assets/                       PNG sets: menu bar template, menu bar red, brand whale
+│   ├── AppIcon.icns                  app icon: microchip on teal tile (Notifications, Settings, Dock)
+│   └── Assets/                       PNG sets: menu bar template, menu bar red, popover microchip
 ├── scripts/
-│   ├── make_icons.swift              regenerates Resources/Assets from ../shared/brand/whale-mark.png
-│   └── make_app_icon.swift           regenerates Resources/AppIcon.icns from the same source
+│   ├── make_icons.swift              procedurally draws Resources/Assets (no source image)
+│   └── make_app_icon.swift           procedurally draws Resources/AppIcon.icns
 ├── Sources/
 │   ├── DeepSeekBalanceCore/          no AppKit; unit-tested
 │   │   ├── Config.swift              config.json load/save (dir 0700, file 0600, atomic rename)
@@ -36,7 +36,7 @@ macos/
 │       ├── IconAssets.swift          loads PNG assets, SF Symbol fallback
 │       ├── PopoverView.swift         SwiftUI popover (all view states)
 │       ├── Components.swift          StatusPill, Banner, SettingRow, field style
-│       ├── Theme.swift               brand accent (#4D6BFE), semantic colors, sizes
+│       ├── Theme.swift               accent teal (#0E8C82), semantic colors, sizes
 │       └── Formatting.swift          USD / relative-time formatting
 └── Tests/DeepSeekBalanceCoreTests/   Swift Testing (@Test, #expect) against ../shared/fixtures
 ```
@@ -45,7 +45,7 @@ macos/
 
 ```sh
 cd macos
-swift test          # 30 tests: balance parser, threshold input, alert latch, config store, HTTP client
+swift test          # 31 tests: balance parser, threshold input, alert latch, config store, HTTP client
 ./build.sh          # -> build/DeepSeekBalance.app (ad-hoc signed)
 ./install.sh        # build + copy to /Applications/DeepSeekBalance.app + launch from there (recommended)
 ```
@@ -57,18 +57,22 @@ swift test          # 30 tests: balance parser, threshold input, alert latch, co
 > and notification-daemon refresh. Re-run it after rebuilding; the copy in `/Applications` is what
 > you actually use.
 
-Regenerate the PNG assets (only needed if `../shared/brand/whale-mark.png` changes):
+Regenerate the icon assets (only needed if the drawing code or palette changes; the design is
+documented in [`../shared/brand/README.md`](../shared/brand/README.md)):
 
 ```sh
-swift scripts/make_icons.swift ../shared/brand/whale-mark.png Resources/Assets
-swift scripts/make_app_icon.swift ../shared/brand/whale-mark.png Resources/AppIcon.icns
+swift scripts/make_icons.swift Resources/Assets
+swift scripts/make_app_icon.swift Resources/AppIcon.icns
 ```
+
+Icons are fully procedural — no source image is read. The `$` outline is rasterized from the
+system Helvetica Bold font; no font file is bundled.
 
 ## First run
 
-1. Click the whale in the menu bar.
+1. Click the chip in the menu bar.
 2. Paste your DeepSeek API key and press **Save & Check**.
-3. Set **Alert below** to your USD threshold.
+3. Set **Alert below** to your USD threshold and, if you like, **Refresh every** in minutes (default 30; 1–1440).
 4. Approve the notification prompt when it appears (or toggle Notifications off — the red icon still works).
 5. Optionally enable **Open at Login**.
 
@@ -76,9 +80,9 @@ swift scripts/make_app_icon.swift ../shared/brand/whale-mark.png Resources/AppIc
 
 | State | Icon |
 |---|---|
-| No key yet / healthy | Template (alpha-only, uncolored) whale — macOS tints it black or white |
-| Below threshold (confirmed) | Red whale |
-| Fetch failed before any balance | Neutral template whale; error shown in the popover |
+| No key yet / healthy | Template (alpha-only, uncolored) rounded-square chip — macOS tints it black or white |
+| Below threshold (confirmed) | Red rounded-square chip |
+| Fetch failed before any balance | Neutral template chip; error shown in the popover |
 | Fetch failed after a balance | Last confirmed icon state; popover shows "Offline — showing last known" |
 
 ## Local data

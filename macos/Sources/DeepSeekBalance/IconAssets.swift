@@ -1,10 +1,10 @@
 import AppKit
 
 /// Loads the PNG assets from the app bundle (`Contents/Resources/Assets`).
-/// Missing assets degrade to SF Symbols so the app still works without brand images.
+/// Missing assets degrade to SF Symbols so the app still works without the generated images.
 enum IconAssets {
-    /// Whale mark, 22×16 pt canvas (aspect 1.375 keeps the 228×165 source undistorted).
-    static let menuBarSize = NSSize(width: 22, height: 16)
+    /// Rounded-square chip with a punched-out "$" (menu bar glyph), 20×20 pt canvas.
+    static let menuBarSize = NSSize(width: 20, height: 20)
 
     static func menuBarIcon(alert: Bool) -> NSImage {
         if let image = load(alert ? "MenuBarAlert" : "MenuBarTemplate", size: menuBarSize) {
@@ -14,9 +14,9 @@ enum IconAssets {
         return symbolFallback(alert: alert)
     }
 
-    /// Full-color whale for the popover header / onboarding, 28×20 pt.
-    static let whaleBrand: NSImage? = {
-        guard let image = load("WhaleBrand", size: NSSize(width: 28, height: 20)) else { return nil }
+    /// Full-colour microchip mark for the popover header / onboarding, 28×28 pt.
+    static let brandChip: NSImage? = {
+        guard let image = load("BrandChip", size: NSSize(width: 28, height: 28)) else { return nil }
         image.isTemplate = false
         return image
     }()

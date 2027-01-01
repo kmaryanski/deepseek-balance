@@ -1,30 +1,43 @@
 import Foundation
 import CoreGraphics
+import CoreText
 import ImageIO
 import UniformTypeIdentifiers
 
-// Builds Resources/AppIcon.icns from shared/brand/whale-mark.png:
-// a rounded brand-blue tile with the whale as a white silhouette (readable at 16 px in
-// Notification Center). Usage (from macos/):
-//   swift scripts/make_app_icon.swift ../shared/brand/whale-mark.png Resources/AppIcon.icns
+// Builds Resources/AppIcon.icns procedurally:
+// a teal → emerald rounded tile with the microchip mark (three legs per side, "$" cut out)
+// as a white silhouette — readable at 16 px in Notification Center and System Settings.
+// Usage (from macos/):
+//   swift scripts/make_app_icon.swift Resources/AppIcon.icns
 
 struct ToolError: Error, CustomStringConvertible {
     let description: String
 }
 
 let arguments = CommandLine.arguments
-guard arguments.count == 3 else {
-    fatalError("usage: swift scripts/make_app_icon.swift <shared/brand/whale-mark.png> <output.icns>")
+guard arguments.count == 2 else {
+    fatalError("usage: swift scripts/make_app_icon.swift <output.icns>")
 }
-let sourceURL = URL(fileURLWithPath: arguments[1])
-let outputURL = URL(fileURLWithPath: arguments[2])
+let outputURL = URL(fileURLWithPath: arguments[1])
 
-guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil),
-      let sourceImage = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-    fatalError("cannot load \(sourceURL.path)")
-}
 guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else {
     fatalError("cannot create sRGB color space")
+}
+
+func makeContext(_ width: Int, _ height: Int) -> CGContext {
+    guard let context = CGContext(
+        data: nil,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: colorSpace,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else {
+        fatalError("cannot create icon context")
+    }
+    context.interpolationQuality = .high
+    return context
 }
 
 func writePNG(_ image: CGImage, to url: URL) throws {
@@ -37,83 +50,103 @@ func writePNG(_ image: CGImage, to url: URL) throws {
     }
 }
 
-/// Renders the source whale into the given pixel size as a flat-colored silhouette
-/// (color taken from the source alpha channel).
-func tintedWhale(pixelWidth: Int, pixelHeight: Int, red: Double, green: Double, blue: Double) -> CGImage {
-    guard let context = CGContext(
-        data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8,
-        bytesPerRow: pixelWidth * 4, space: colorSpace,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else {
-        fatalError("cannot create whale context")
-    }
-    context.interpolationQuality = .high
-    context.clear(CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
-    context.draw(sourceImage, in: CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
-
-    guard let data = context.data else { fatalError("no bitmap data") }
-    let buffer = data.bindMemory(to: UInt8.self, capacity: pixelWidth * pixelHeight * 4)
-    for index in 0..<(pixelWidth * pixelHeight) {
-        let alpha = Double(buffer[index * 4 + 3]) / 255.0
-        buffer[index * 4 + 0] = UInt8((red * alpha * 255.0).rounded())
-        buffer[index * 4 + 1] = UInt8((green * alpha * 255.0).rounded())
-        buffer[index * 4 + 2] = UInt8((blue * alpha * 255.0).rounded())
-        buffer[index * 4 + 3] = UInt8((alpha * 255.0).rounded())
-    }
-    guard let image = context.makeImage() else { fatalError("cannot render whale") }
-    return image
+func roundedPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
 }
 
-/// macOS icon grid: rounded square centered on the canvas (824 of 1024 px, ~185 px corner radius).
-func renderAppIcon(size: Int) -> CGImage {
-    let dimension = Double(size)
-    guard let context = CGContext(
-        data: nil, width: size, height: size, bitsPerComponent: 8,
-        bytesPerRow: size * 4, space: colorSpace,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else {
-        fatalError("cannot create icon context")
+/// Filled "$" outline from the system Helvetica Bold font, normalised to `height`.
+func dollarGlyph(height: CGFloat) -> CGPath {
+    let font = CTFontCreateWithName("HelveticaNeue-Bold" as CFString, 100, nil)
+    var characters: [UniChar] = [0x24] // "$"
+    var glyphs: [CGGlyph] = [0]
+    guard CTFontGetGlyphsForCharacters(font, &characters, &glyphs, 1),
+          let glyphPath = CTFontCreatePathForGlyph(font, glyphs[0], nil) else {
+        fatalError("cannot create dollar glyph path")
     }
-    context.interpolationQuality = .high
+    let box = glyphPath.boundingBoxOfPath
+    let scale = height / box.height
+    var transform = CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
+                                      tx: -box.midX * scale, ty: -box.midY * scale)
+    return glyphPath.copy(using: &transform) ?? glyphPath
+}
+
+/// Microchip mark in a 20 × 20 unit box centred on the origin: rounded body, three legs
+/// per side, and a punched-out "$" — same geometry as the popover mark in make_icons.swift.
+let microchipBody: CGFloat = 11.6
+let microchipRadius: CGFloat = 2.55
+let pinLength: CGFloat = 2.2
+let pinWidth: CGFloat = 1.6
+let pinOffsets: [CGFloat] = [-3.15, 0, 3.15]
+let microchipExtent: CGFloat = microchipBody + 2 * pinLength
+let microchipDollarHeight: CGFloat = 8.1
+
+func microchipPaths() -> [CGPath] {
+    var paths: [CGPath] = []
+    let half = microchipBody / 2
+    let overlap: CGFloat = 0.4
+    let length = pinLength + overlap
+    for offset in pinOffsets {
+        let top = CGRect(x: offset - pinWidth / 2, y: half - overlap, width: pinWidth, height: length)
+        let bottom = CGRect(x: offset - pinWidth / 2, y: -half - length + overlap, width: pinWidth, height: length)
+        let left = CGRect(x: -half - length + overlap, y: offset - pinWidth / 2, width: length, height: pinWidth)
+        let right = CGRect(x: half - overlap, y: offset - pinWidth / 2, width: length, height: pinWidth)
+        for rect in [top, bottom, left, right] {
+            paths.append(roundedPath(rect, radius: pinWidth * 0.35))
+        }
+    }
+    paths.append(roundedPath(CGRect(x: -half, y: -half, width: microchipBody, height: microchipBody),
+                             radius: microchipRadius))
+    return paths
+}
+
+/// macOS icon grid: rounded square inset 100 px on a 1024 px canvas, corner radius 185 px.
+func renderAppIcon(size: Int) -> CGImage {
+    let dimension = CGFloat(size)
+    let context = makeContext(size, size)
     context.clear(CGRect(x: 0, y: 0, width: dimension, height: dimension))
 
     let inset = dimension * (100.0 / 1024.0)
     let tile = dimension - 2.0 * inset
     let radius = tile * (185.0 / 824.0)
     let tileRect = CGRect(x: inset, y: inset, width: tile, height: tile)
-    let tilePath = CGPath(roundedRect: tileRect, cornerWidth: radius, cornerHeight: radius, transform: nil)
 
+    // Tile: teal → emerald gradient, top-left to bottom-right.
     context.saveGState()
-    context.addPath(tilePath)
+    context.addPath(roundedPath(tileRect, radius: radius))
     context.clip()
     let colors = [
-        CGColor(red: 0.40, green: 0.52, blue: 1.00, alpha: 1.0),   // lighter brand blue, top-left
-        CGColor(red: 0.24, green: 0.36, blue: 0.95, alpha: 1.0),   // deeper brand blue, bottom-right
+        CGColor(srgbRed: 0x1F / 255.0, green: 0xBF / 255.0, blue: 0x9A / 255.0, alpha: 1),
+        CGColor(srgbRed: 0x0E / 255.0, green: 0x8C / 255.0, blue: 0x82 / 255.0, alpha: 1),
+        CGColor(srgbRed: 0x0A / 255.0, green: 0x4F / 255.0, blue: 0x5F / 255.0, alpha: 1),
     ] as CFArray
-    if let gradient = CGGradient(colorsSpace: colorSpace, colors: colors, locations: [0.0, 1.0]) {
+    if let gradient = CGGradient(colorsSpace: colorSpace, colors: colors, locations: [0, 0.55, 1]) {
         context.drawLinearGradient(
             gradient,
-            start: CGPoint(x: 0, y: dimension),
-            end: CGPoint(x: dimension, y: 0),
-            options: []
+            start: CGPoint(x: tileRect.minX + tile * 0.04, y: tileRect.maxY),
+            end: CGPoint(x: tileRect.maxX, y: tileRect.minY + tile * 0.04),
+            options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
         )
     }
     context.restoreGState()
 
-    // White whale, about 60% of the tile width, centered.
-    let whaleWidth = tile * 0.60
-    let aspect = Double(sourceImage.width) / Double(sourceImage.height)
-    let whaleHeight = whaleWidth / aspect
-    let pixelWidth = max(1, Int(whaleWidth.rounded()))
-    let pixelHeight = max(1, Int(whaleHeight.rounded()))
-    let whale = tintedWhale(pixelWidth: pixelWidth, pixelHeight: pixelHeight, red: 1.0, green: 1.0, blue: 1.0)
-    let whaleRect = CGRect(
-        x: (dimension - Double(pixelWidth)) / 2.0,
-        y: (dimension - Double(pixelHeight)) / 2.0 + tile * 0.01,
-        width: Double(pixelWidth),
-        height: Double(pixelHeight)
-    )
-    context.draw(whale, in: whaleRect)
+    // White microchip layer; the "$" is cleared so the gradient tile shows through.
+    // The layer uses the 1024 px design grid; the mark spans 58.6 % of the 824 px tile.
+    let scale = dimension / 1024.0
+    let markScale = (824.0 * 0.586) / microchipExtent
+    let layer = makeContext(size, size)
+    layer.scaleBy(x: scale, y: scale)
+    layer.translateBy(x: 512, y: 512)
+    layer.scaleBy(x: markScale, y: markScale)
+    layer.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+    for path in microchipPaths() {
+        layer.addPath(path)
+        layer.fillPath()
+    }
+    layer.setBlendMode(.clear)
+    layer.addPath(dollarGlyph(height: microchipDollarHeight))
+    layer.fillPath()
+    guard let layerImage = layer.makeImage() else { fatalError("cannot render icon layer") }
+    context.draw(layerImage, in: CGRect(x: 0, y: 0, width: dimension, height: dimension))
 
     guard let image = context.makeImage() else { fatalError("cannot render icon") }
     return image

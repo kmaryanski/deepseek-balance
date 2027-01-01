@@ -20,6 +20,13 @@
       "type": "boolean",
       "default": true,
       "description": "Post one system notification per threshold crossing. The red icon is shown regardless."
+    },
+    "refreshMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "default": 30,
+      "description": "Minutes between automatic balance refreshes (1 to 1440). Missing values load as the default, 30."
     }
   }
 }

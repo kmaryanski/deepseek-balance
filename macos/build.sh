@@ -28,7 +28,7 @@ else
     echo "warning: missing Resources/AppIcon.icns (run scripts/make_app_icon.swift; notifications will show no app icon)" >&2
 fi
 
-for required in MenuBarTemplate.png MenuBarAlert.png WhaleBrand.png; do
+for required in MenuBarTemplate.png MenuBarAlert.png BrandChip.png; do
     if [ ! -f "$APP/Contents/Resources/Assets/$required" ]; then
         echo "warning: missing asset $required (run scripts/make_icons.swift; SF Symbol fallback will be used)" >&2
     fi

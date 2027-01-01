@@ -6,10 +6,10 @@ A tiny menu bar (macOS) / system tray (Windows) app that keeps an eye on your De
 
 ## What it does
 
-- **Icon only in the menu bar** — the DeepSeek whale mark, no text. Monochrome and native-looking normally; red while your balance is below the alert threshold.
+- **Icon only in the menu bar** — an original rounded-square chip with a `$`, no text. Monochrome and native-looking normally; red while your balance is below the alert threshold.
 - **Balance on click** — clicking opens a popover with the USD balance, topped-up / granted split, last-updated time, and all settings.
 - **Configurable threshold** — "Alert below $X" in USD.
-- **Refreshes every 30 minutes** — plus on launch, on wake from sleep, and via a manual Refresh button.
+- **Refreshes periodically** — every 30 minutes by default, configurable from 1 to 1440 minutes; plus on launch, on wake from sleep, and via a manual Refresh button.
 - **One notification per crossing** — a system notification (with sound) fires when the balance drops below the threshold and only re-arms after the balance recovers above it. A toggle turns notifications off while keeping the red icon.
 - **Local only** — no server, no telemetry. The API key and settings live in a per-user `0600` JSON config file on your Mac.
 
@@ -30,7 +30,7 @@ Both implementations follow the same contract in [`SPEC.md`](SPEC.md), share the
 ├── config.schema.json      JSON schema for config.json
 ├── shared/
 │   ├── fixtures/           sample DeepSeek balance responses for tests
-│   └── brand/              source whale mark + trademark note
+│   └── brand/              original icon design notes + palette (no third-party artwork)
 ├── macos/                  Swift menu bar app
 ├── windows/                Windows tray app (planned)
 └── .github/workflows/      path-filtered CI per platform
@@ -40,8 +40,8 @@ Both implementations follow the same contract in [`SPEC.md`](SPEC.md), share the
 
 This is an **unofficial, personal, non-commercial** tool. It is not affiliated with, sponsored, or endorsed by DeepSeek.
 
-"DeepSeek" and the DeepSeek whale logo are trademarks of DeepSeek. The name and logo are used here only to identify the service this tool connects to and to let you recognize the app in your menu bar. No license to these marks is granted, and nothing here should be read as permission to use them as your own branding.
+"DeepSeek" is a trademark of DeepSeek. The name is used here only to identify the service this tool connects to. No DeepSeek logo, wordmark, or artwork is included or used. No license to DeepSeek's marks is granted, and nothing here should be read as permission to use them as your own branding.
 
-The whale icons in `shared/brand/` and `macos/Resources/` are included for personal use with this tool only. If you fork or redistribute this project, replace them with your own icons — the app falls back to a built-in system symbol (`dollarsign.circle`) automatically when the assets are absent.
+The app icons (a rounded-square chip and a microchip, each with a `$`) are original artwork drawn procedurally by the scripts in [`macos/scripts/`](macos/scripts/). They are not derived from any DeepSeek image. See [`shared/brand/README.md`](shared/brand/README.md) for the design notes.
 
-This project contains no DeepSeek API keys or account data. It calls only the public, documented `GET /user/balance` endpoint, once every 30 minutes.
+This project contains no DeepSeek API keys or account data. It calls only the public, documented `GET /user/balance` endpoint, once per refresh interval (30 minutes by default).

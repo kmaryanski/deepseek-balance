@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let state = AppState()
         self.state = state
 
-        // Menu bar: icon only (whale mark), no text. SPEC §5.
+        // Menu bar: icon only (rounded-square chip mark), no text. SPEC §5.
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
             button.imagePosition = .imageOnly

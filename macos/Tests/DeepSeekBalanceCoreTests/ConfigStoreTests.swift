@@ -20,10 +20,11 @@ import Testing
         let (store, root) = makeTemporaryStore()
         defer { try? FileManager.default.removeItem(at: root) }
 
-        let config = Config(apiKey: "sk-test-key", thresholdUSD: Decimal(string: "15.50")!, notificationsEnabled: false)
+        let config = Config(apiKey: "sk-test-key", thresholdUSD: Decimal(string: "15.50")!, notificationsEnabled: false, refreshMinutes: 15)
         try store.save(config)
 
         #expect(store.load() == config)
+        #expect(store.load()?.refreshMinutes == 15)
         #expect(try permissions(of: store.fileURL) == 0o600)
         #expect(try permissions(of: store.fileURL.deletingLastPathComponent()) == 0o700)
     }
@@ -38,6 +39,7 @@ import Testing
         second.apiKey = "sk-two"
         second.thresholdUSD = Decimal(string: "25.75")!
         second.notificationsEnabled = false
+        second.refreshMinutes = 5
         try store.save(second)
 
         #expect(store.load() == second)
@@ -72,6 +74,23 @@ import Testing
         #expect(loaded.apiKey == "sk-only-key")
         #expect(loaded.thresholdUSD == 10)
         #expect(loaded.notificationsEnabled)
+        #expect(loaded.refreshMinutes == 30)
+    }
+
+    @Test func refreshMinutesAreClampedToValidRange() throws {
+        let (store, root) = makeTemporaryStore()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        try FileManager.default.createDirectory(at: store.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        try Data(#"{"apiKey": "sk-key", "refreshMinutes": 0}"#.utf8).write(to: store.fileURL)
+        #expect(try #require(store.load()).refreshMinutes == 1)
+
+        try Data(#"{"apiKey": "sk-key", "refreshMinutes": 5000}"#.utf8).write(to: store.fileURL)
+        #expect(try #require(store.load()).refreshMinutes == 1440)
+
+        #expect(Config(apiKey: "", thresholdUSD: 10, notificationsEnabled: true, refreshMinutes: -3).refreshMinutes == 1)
+        #expect(Config(apiKey: "", thresholdUSD: 10, notificationsEnabled: true, refreshMinutes: 1441).refreshMinutes == 1440)
     }
 
     @Test func encodedJSONMatchesSchemaShape() throws {
@@ -80,8 +99,9 @@ import Testing
 
         try store.save(Config(apiKey: "sk-key", thresholdUSD: 10, notificationsEnabled: true))
         let object = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: store.fileURL)) as? [String: Any])
-        #expect(Set(object.keys) == Set(["apiKey", "thresholdUSD", "notificationsEnabled"]))
+        #expect(Set(object.keys) == Set(["apiKey", "thresholdUSD", "notificationsEnabled", "refreshMinutes"]))
         #expect(object["thresholdUSD"] as? Int == 10)
+        #expect(object["refreshMinutes"] as? Int == 30)
     }
 
     private func permissions(of url: URL) throws -> Int {
