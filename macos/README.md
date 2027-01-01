@@ -15,6 +15,7 @@ Behavior follows [`../SPEC.md`](../SPEC.md).
 macos/
 ├── Package.swift
 ├── build.sh                          assembles build/DeepSeekBalance.app
+├── install.sh                        builds, copies to /Applications, relaunches from there
 ├── Resources/
 │   ├── Info.plist                    LSUIElement = true, bundle id com.kmaryanski.deepseekapibalance
 │   ├── AppIcon.icns                  app icon (Notification Center, notifications, Open panel)
@@ -46,8 +47,15 @@ macos/
 cd macos
 swift test          # 30 tests: balance parser, threshold input, alert latch, config store, HTTP client
 ./build.sh          # -> build/DeepSeekBalance.app (ad-hoc signed)
-open build/DeepSeekBalance.app
+./install.sh        # build + copy to /Applications/DeepSeekBalance.app + launch from there (recommended)
 ```
+
+> **Install to `/Applications`.** Don't run the app from inside `~/Documents`: macOS privacy
+> protection (TCC) covers Documents, so system daemons (Notification Center, the Settings
+> notifications list) cannot read the bundle icon from there and show a generic placeholder, and
+> launch-at-login is less reliable. `./install.sh` handles the copy, LaunchServices registration,
+> and notification-daemon refresh. Re-run it after rebuilding; the copy in `/Applications` is what
+> you actually use.
 
 Regenerate the PNG assets (only needed if `../shared/brand/whale-mark.png` changes):
 
@@ -83,4 +91,5 @@ swift scripts/make_app_icon.swift ../shared/brand/whale-mark.png Resources/AppIc
 
 - **API key storage** is plaintext on purpose, like OpenCode's provider credentials; see SPEC §7. Delete the folder above to reset the app.
 - **Notifications** require a real `.app` bundle with a bundle identifier; they do not work when running the bare binary from `.build/`.
+- **Ad-hoc signing:** every rebuild changes the code signature, which can reset the notification permission. If that happens, trigger the alert and click **Allow** on the prompt again (dismissing the prompt counts as Don't Allow).
 - **Rebuilds** change the ad-hoc code signature. If macOS has cached an older notification permission for the app, re-toggle it in System Settings → Notifications → DeepSeek API Balance.
