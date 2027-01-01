@@ -284,12 +284,14 @@ struct PopoverView: View {
                     .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
                     .multilineTextAlignment(.trailing)
-                    .frame(width: 34)
+                    .frame(width: 44)
                     .help("Minutes between automatic balance refreshes (1–1440)")
                     .accessibilityLabel("Refresh interval in minutes")
                     Text("min")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
                         .padding(.leading, 3)
                     Rectangle()
                         .fill(Color.primary.opacity(0.12))
@@ -330,6 +332,7 @@ struct PopoverView: View {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .strokeBorder(state.refreshMinutesIsValid ? .clear : Theme.danger.opacity(0.85), lineWidth: 1)
                 )
+                .fixedSize(horizontal: true, vertical: false)
             }
             if !state.refreshMinutesIsValid {
                 errorLine("Enter whole minutes between 1 and 1440.")
