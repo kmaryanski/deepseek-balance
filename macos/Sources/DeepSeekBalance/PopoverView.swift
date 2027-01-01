@@ -1,0 +1,405 @@
+import SwiftUI
+
+extension View {
+    /// Smooth numeric roll on macOS 14+; a no-op on macOS 13.
+    @ViewBuilder
+    func numericTransition(_ value: Double) -> some View {
+        if #available(macOS 14.0, *) {
+            self.contentTransition(.numericText(value: value))
+        } else {
+            self
+        }
+    }
+}
+
+struct PopoverView: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if state.hasKey {
+                hero
+                    .padding(.top, 14)
+                Divider()
+                    .opacity(0.45)
+                    .padding(.top, 14)
+                settingsSection
+                    .padding(.top, 12)
+                footer
+                    .padding(.top, 12)
+            } else {
+                onboarding
+                    .padding(.top, 8)
+                footer
+                    .padding(.top, 14)
+            }
+        }
+        .padding(16)
+        .frame(width: Theme.width)
+        .tint(Theme.accent)
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Theme.accent.opacity(0.14))
+                    .frame(width: 30, height: 24)
+                if let brand = IconAssets.whaleBrand {
+                    Image(nsImage: brand)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(height: 13)
+                        .accessibilityLabel("DeepSeek whale logo")
+                } else {
+                    Image(systemName: "dollarsign.circle.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityLabel("DeepSeek Balance")
+                }
+            }
+            Text("DeepSeek Balance")
+                .font(.system(size: 13, weight: .semibold))
+            Spacer()
+            if state.hasKey {
+                if state.isRefreshing {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 22, height: 22)
+                        .accessibilityLabel("Refreshing balance")
+                } else {
+                    Button {
+                        state.refresh()
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 12, weight: .semibold))
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("Refresh now")
+                    .accessibilityLabel("Refresh balance")
+                }
+            }
+        }
+    }
+
+    // MARK: Balance
+
+    @ViewBuilder
+    private var hero: some View {
+        if let balance = state.balance, !state.isUnavailable {
+            VStack(alignment: .leading, spacing: 8) {
+                amountRow(balance.total, tint: state.isBelow ? Theme.danger : nil)
+                    .opacity(state.isStale ? 0.5 : 1)
+                statusPill
+                ThresholdRail(balance: balance.total, threshold: state.config.thresholdUSD, isBelow: state.isBelow)
+                    .padding(.top, 2)
+                Text("Topped-up \(Money.usd(balance.toppedUp)) · Granted \(Money.usd(balance.granted))")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                if let error = state.lastError {
+                    Banner(icon: "wifi.exclamationmark", text: error, actionTitle: "Retry") {
+                        state.refresh()
+                    }
+                } else if let updated = state.lastUpdated {
+                    Text("Updated \(Money.relative(updated))")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .help(updated.formatted(date: .abbreviated, time: .shortened))
+                }
+            }
+        } else if state.isUnavailable {
+            VStack(alignment: .leading, spacing: 8) {
+                amountRow(nil, tint: nil)
+                statusPill
+                Text("DeepSeek reports no USD balance for this account.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+        } else if state.isRefreshing || state.lastError == nil {
+            VStack(alignment: .leading, spacing: 8) {
+                skeletonRow
+                statusPill
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "wifi.exclamationmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.warning)
+                    Text("Couldn't load balance")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                Text(state.lastError ?? "")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Try Again") {
+                    state.refresh()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .padding(.top, 2)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func amountRow(_ amount: Decimal?, tint: Color?) -> some View {
+        if let amount {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text("$")
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.secondary)
+                Text(Money.amount(amount))
+                    .font(.system(size: 44, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(tint ?? Color.primary)
+                    .numericTransition(Money.doubleValue(amount))
+                    .animation(.easeOut(duration: 0.25), value: amount)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Balance \(Money.usd(amount))")
+        } else {
+            Text("—")
+                .font(.system(size: 44, weight: .semibold, design: .rounded))
+                .foregroundStyle(.tertiary)
+                .accessibilityLabel("No balance")
+        }
+    }
+
+    private var skeletonRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text("$")
+                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                .foregroundStyle(.tertiary)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(0.08))
+                .frame(width: 118, height: 36)
+        }
+        .accessibilityLabel("Loading balance")
+    }
+
+    @ViewBuilder
+    private var statusPill: some View {
+        if state.isUnavailable {
+            StatusPill(text: "No USD balance", color: .secondary)
+        } else if state.lastError != nil, state.balance != nil {
+            StatusPill(text: "Offline — showing last known", color: .secondary)
+        } else if state.balance == nil {
+            StatusPill(text: "Checking…", color: .secondary)
+        } else if state.isBelow {
+            StatusPill(text: "Below threshold", color: Theme.danger)
+        } else {
+            StatusPill(text: "Healthy", color: Theme.positive)
+        }
+    }
+
+    // MARK: Settings
+
+    private var settingsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SettingRow(icon: "target", title: "Alert below") {
+                HStack(spacing: 3) {
+                    Text("$")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    TextField("10.00", text: Binding(
+                        get: { state.thresholdText },
+                        set: { state.setThresholdText($0) }
+                    ))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 54)
+                }
+                .fieldBackground(borderColor: state.thresholdIsValid ? .clear : Theme.danger.opacity(0.85))
+                .help("Alert when the USD balance drops below this amount")
+                .accessibilityLabel("Alert threshold in US dollars")
+            }
+            if !state.thresholdIsValid {
+                errorLine("Enter a valid amount, for example 10 or 10.00.")
+            }
+
+            SettingRow(icon: "bell", title: "Notifications") {
+                Toggle("", isOn: Binding(
+                    get: { state.config.notificationsEnabled },
+                    set: { state.setNotificationsEnabled($0) }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .accessibilityLabel("Low balance notifications")
+            }
+            if state.config.notificationsEnabled, state.notificationPermission == .denied {
+                deniedHint
+            }
+
+            SettingRow(icon: "power", title: "Open at Login") {
+                Toggle("", isOn: Binding(
+                    get: { state.launchAtLogin },
+                    set: { state.setLaunchAtLogin($0) }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .accessibilityLabel("Open at Login")
+            }
+            if let error = state.launchAtLoginError {
+                errorLine(error)
+            }
+
+            apiKeyBlock
+
+            if let error = state.persistError {
+                errorLine(error)
+            }
+        }
+    }
+
+    private var apiKeyBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                GlyphTile(systemName: "key.fill")
+                Text("API key")
+                    .font(.system(size: 13))
+                Spacer()
+                if state.hasKey, !state.apiKeyIsDirty {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.positive)
+                        .accessibilityLabel("API key saved")
+                }
+            }
+            HStack(spacing: 6) {
+                SecureField("sk-…", text: $state.apiKeyDraft)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13, design: .monospaced))
+                    .fieldBackground()
+                    .onSubmit { state.saveAPIKey() }
+                    .accessibilityLabel("DeepSeek API key")
+                if state.canSaveAPIKey {
+                    Button("Save") {
+                        state.saveAPIKey()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .tint(Theme.accent)
+                }
+            }
+            .padding(.leading, Theme.tileSize + 8)
+        }
+    }
+
+    private var deniedHint: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(Theme.warning)
+            Text("Notifications are blocked in System Settings.")
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 2)
+            Button("Open") {
+                state.openNotificationSettings()
+            }
+            .buttonStyle(.link)
+            .font(.system(size: 10.5, weight: .medium))
+        }
+        .padding(.leading, Theme.tileSize + 8)
+    }
+
+    private func errorLine(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 10.5))
+            .foregroundStyle(Theme.danger)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, Theme.tileSize + 8)
+    }
+
+    // MARK: Onboarding
+
+    private var onboarding: some View {
+        VStack(spacing: 12) {
+            if let brand = IconAssets.whaleBrand {
+                Image(nsImage: brand)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(height: 44)
+                    .padding(.top, 10)
+                    .accessibilityLabel("DeepSeek whale logo")
+            }
+            Text("Connect your DeepSeek account")
+                .font(.system(size: 15, weight: .semibold))
+            Text("Paste an API key to watch your USD balance. It's stored only in a local file on this Mac.")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                SecureField("sk-…", text: $state.apiKeyDraft)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13, design: .monospaced))
+                    .fieldBackground()
+                    .onSubmit { state.saveAPIKey() }
+                    .accessibilityLabel("DeepSeek API key")
+                Button("Save & Check") {
+                    state.saveAPIKey()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+                .tint(Theme.accent)
+                .disabled(!state.canSaveAPIKey)
+            }
+            .padding(.top, 2)
+            if let error = state.lastError {
+                Text(error)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.danger)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let error = state.persistError {
+                Text(error)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.danger)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        HStack {
+            Button("Quit") {
+                NSApp.terminate(nil)
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+            Spacer()
+            Text(versionString)
+                .font(.system(size: 10.5))
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    private var versionString: String {
+        guard let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, !version.isEmpty else {
+            return ""
+        }
+        return "v\(version)"
+    }
+}

@@ -1,45 +1,82 @@
 # DeepSeek Balance for macOS
 
-Native menu bar app: **icon only** in the menu bar (DeepSeek whale mark, no text), SwiftUI popover with the balance on click. Built with a Swift Package + `build.sh` that assembles `DeepSeekBalance.app`; no Xcode project and no third-party dependencies.
+Native menu bar app: **icon only** in the menu bar (DeepSeek whale mark, no text), SwiftUI popover with the balance on click. Built with a Swift package + `build.sh` that assembles `DeepSeekBalance.app`; no Xcode project and no third-party dependencies.
 
-> Status: planned. The behavior contract is [`../SPEC.md`](../SPEC.md); Swift sources land next.
+Behavior follows [`../SPEC.md`](../SPEC.md).
 
 ## Requirements
 
 - macOS 13 or later
-- Xcode Command Line Tools (Swift 6 toolchain)
+- Xcode Command Line Tools (Swift 5.9+ toolchain; tested with Swift 6.4)
 
 ## Layout
 
 ```
 macos/
 ├── Package.swift
-├── build.sh                      assembles build/DeepSeekBalance.app
+├── build.sh                          assembles build/DeepSeekBalance.app
 ├── Resources/
-│   ├── Info.plist                LSUIElement = true, bundle id local.deepseekbalance
-│   └── Assets/                   PNG sets: menu bar template, menu bar red, brand whale
-├── Sources/DeepSeekBalance/
-│   ├── main.swift                NSStatusItem + NSPopover + timer
-│   ├── AppState.swift            state machine, threshold latch, refresh scheduling
-│   ├── Config.swift              config.json load/save (0600, atomic)
-│   ├── DeepSeekClient.swift      GET /user/balance + parsing
-│   ├── Theme.swift               colors, spacing, field/toggle styles
-│   ├── Components.swift          StatusPill, ThresholdRail, Banner, SettingRow
-│   └── PopoverView.swift         SwiftUI popover, all view states
-└── Tests/                        parsing + latch tests against ../shared/fixtures
+│   ├── Info.plist                    LSUIElement = true, bundle id local.deepseekbalance
+│   └── Assets/                       PNG sets: menu bar template, menu bar red, brand whale
+├── scripts/
+│   └── make_icons.swift              regenerates Resources/Assets from ../shared/brand/whale-mark.png
+├── Sources/
+│   ├── DeepSeekBalanceCore/          no AppKit; unit-tested
+│   │   ├── Config.swift              config.json load/save (dir 0700, file 0600, atomic rename)
+│   │   ├── DeepSeekClient.swift      GET /user/balance, USD parsing, error mapping
+│   │   └── AlertLatch.swift          one notification per below-threshold episode
+│   └── DeepSeekBalance/              menu bar app
+│       ├── DeepSeekBalanceApp.swift  @main, AppDelegate, NSStatusItem + NSPopover
+│       ├── AppState.swift            state machine, threshold latch, refresh timer, wake refresh
+│       ├── Notifier.swift            UNUserNotificationCenter permission + low-balance alert
+│       ├── IconAssets.swift          loads PNG assets, SF Symbol fallback
+│       ├── PopoverView.swift         SwiftUI popover (all view states)
+│       ├── Components.swift          StatusPill, ThresholdRail, Banner, SettingRow, field style
+│       ├── Theme.swift               brand accent (#4D6BFE), semantic colors, sizes
+│       └── Formatting.swift          USD / relative-time formatting
+└── Tests/DeepSeekBalanceCoreTests/   Swift Testing (@Test, #expect) against ../shared/fixtures
 ```
 
-## Build and run
+## Build, test, run
 
 ```sh
 cd macos
-./build.sh
+swift test          # 25 tests: parser, alert latch, config store, HTTP client
+./build.sh          # -> build/DeepSeekBalance.app (ad-hoc signed)
 open build/DeepSeekBalance.app
 ```
 
-First run: paste your DeepSeek API key in the popover, set "Alert below", approve notifications if you keep them enabled.
+Regenerate the PNG assets (only needed if `../shared/brand/whale-mark.png` changes):
+
+```sh
+swift scripts/make_icons.swift ../shared/brand/whale-mark.png Resources/Assets
+```
+
+## First run
+
+1. Click the whale in the menu bar.
+2. Paste your DeepSeek API key and press **Save & Check**.
+3. Set **Alert below** to your USD threshold.
+4. Approve the notification prompt when it appears (or toggle Notifications off — the red icon still works).
+5. Optionally enable **Open at Login**.
+
+## Menu bar states
+
+| State | Icon |
+|---|---|
+| No key yet / healthy | Template (alpha-only, uncolored) whale — macOS tints it black or white |
+| Below threshold (confirmed) | Red whale |
+| Fetch failed before any balance | Neutral template whale; error shown in the popover |
+| Fetch failed after a balance | Last confirmed icon state; popover shows "Offline — showing last known" |
 
 ## Local data
 
-- Config: `~/Library/Application Support/DeepSeekBalance/config.json` (`0600`, plaintext — see SPEC §7)
-- No Keychain item, no LaunchAgent except the optional Open at Login registration.
+- Config: `~/Library/Application Support/DeepSeekBalance/config.json` (`0600`, directory `0700`, plaintext — see SPEC §7)
+- No Keychain item, no LaunchAgent except the optional Open at Login registration (`SMAppService`).
+- No analytics, no logging of the API key.
+
+## Notes
+
+- **API key storage** is plaintext on purpose, like OpenCode's provider credentials; see SPEC §7. Delete the folder above to reset the app.
+- **Notifications** require a real `.app` bundle with a bundle identifier; they do not work when running the bare binary from `.build/`.
+- **Rebuilds** change the ad-hoc code signature. If macOS has cached an older notification permission for the app, re-toggle it in System Settings → Notifications → DeepSeek Balance.

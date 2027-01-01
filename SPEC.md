@@ -53,13 +53,17 @@ Only an `ok` result may change the icon state or trigger a notification. Errors 
 
 - `thresholdUSD` is a non-negative decimal, configured by the user. Default: `10`.
 - Define `below = balance < thresholdUSD` (strictly less than).
-- The app keeps a boolean latch `alerted`:
-  1. On a successful fetch with `below == true` and `alerted == false`: set `alerted = true`; if `notificationsEnabled`, post one notification immediately.
-  2. While `below == true`, nothing further is sent.
-  3. On a successful fetch with `below == false`: set `alerted = false` (re-arm). No notification is sent for recovering.
-- **Changing the threshold** takes effect immediately using the last known balance: if the new threshold makes the account `below` and `alerted == false`, rule 1 applies (one notification if enabled); if it makes it `ok`, the latch re-arms.
-- **Enabling notifications while already below the threshold** counts as rule 1 if the latch is not already set; turning notifications off does not reset the latch.
-- The latch is in-memory only. A relaunch below the threshold alerts once again (that is intended: a fresh launch re-announces an ongoing problem, at most once per launch).
+- The app tracks one flag per continuous low-balance episode: `notified` (in memory, starts `false`). An episode starts when a successful evaluation finds `below` and ends when one finds not `below`.
+- **On every successful balance evaluation** — a successful fetch, or a threshold change applied to the last known balance:
+  1. If `below` is true, `notified` is false, and `notificationsEnabled` is true: post one notification and set `notified = true`.
+  2. If `below` is true and notifications are disabled: post nothing; `notified` stays false, so **enabling notifications while still below posts one notification immediately**.
+  3. If `below` is false: set `notified = false` (re-arm). Recovering never posts a notification.
+- Consequences:
+  - At most one notification per continuous below-threshold episode.
+  - Raising the threshold above the current balance starts an episode and alerts (if enabled); lowering the threshold so the balance is no longer below re-arms.
+  - Turning notifications off never posts and never resets `notified`; turning them back on while still below, in an episode that has already been notified, posts nothing.
+- Failed fetches and `unavailable` responses are not evaluations: they never change `notified`, the threshold state, or the icon.
+- The latch is in-memory only. A relaunch below the threshold alerts once again (intended: at most once per launch).
 
 ## 5. Icon
 
