@@ -43,7 +43,6 @@ struct PopoverView: View {
         }
         .padding(16)
         .frame(width: Theme.width)
-        .tint(Theme.accent)
         .onAppear {
             // Put the cursor in the API key field on first run once the popover window is key.
             guard !state.hasKey else { return }

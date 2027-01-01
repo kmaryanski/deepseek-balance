@@ -93,8 +93,9 @@ struct Banner: View {
     }
 }
 
-/// Soft-filled rounded button matching the fields: accent-filled for primary actions,
-/// a light fill for secondary ones. Used for Quit, Change API Key, Save, Cancel and Try Again.
+/// Rounded button matching the fields. Primary actions are filled with the system accent
+/// color and white text, like a standard macOS default button; secondary actions (Cancel,
+/// Quit, Change API Key) use a neutral light fill and label text.
 struct SoftButtonStyle: ButtonStyle {
     var prominent = false
 
@@ -106,7 +107,7 @@ struct SoftButtonStyle: ButtonStyle {
             .frame(height: 26)
             .background(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(prominent ? Theme.accent : Color.primary.opacity(0.07))
+                    .fill(prominent ? Theme.systemAccent : Color.primary.opacity(0.07))
             )
             .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             .opacity(configuration.isPressed ? 0.72 : 1)
