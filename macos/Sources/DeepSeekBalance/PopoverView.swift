@@ -107,21 +107,28 @@ struct PopoverView: View {
     private var hero: some View {
         if let balance = state.balance, !state.isUnavailable {
             VStack(alignment: .leading, spacing: 8) {
-                amountRow(balance.total, tint: state.isBelow ? Theme.danger : nil)
-                    .opacity(state.isStale ? 0.5 : 1)
-                statusPill
-                Text("Topped-up \(Money.usd(balance.toppedUp)) · Granted \(Money.usd(balance.granted))")
-                    .font(.system(size: 11))
+                HStack(alignment: .center, spacing: 10) {
+                    amountRow(balance.total, tint: state.isBelow ? Theme.danger : nil)
+                        .opacity(state.isStale ? 0.5 : 1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Topped-up \(Money.usd(balance.toppedUp))")
+                        Text("Granted \(Money.usd(balance.granted))")
+                        if state.lastError == nil, let updated = state.lastUpdated {
+                            Text("Updated \(Money.relative(updated))")
+                                .help(updated.formatted(date: .abbreviated, time: .shortened))
+                        }
+                    }
+                    .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 0)
+                }
+                statusPill
                 if let error = state.lastError {
                     Banner(icon: "wifi.exclamationmark", text: error, actionTitle: "Retry") {
                         state.refresh()
                     }
-                } else if let updated = state.lastUpdated {
-                    Text("Updated \(Money.relative(updated))")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .help(updated.formatted(date: .abbreviated, time: .shortened))
                 }
             }
         } else if state.isUnavailable {
@@ -170,6 +177,8 @@ struct PopoverView: View {
                     .font(.system(size: 44, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(tint ?? Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
                     .numericTransition(Money.doubleValue(amount))
                     .animation(.easeOut(duration: 0.25), value: amount)
             }

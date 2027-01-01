@@ -86,8 +86,8 @@ The menu bar / tray shows **only an icon — no text, no balance, no account nam
 
 Only shown after a click on the icon.
 
-- **Balance:** USD `total_balance`, large; caption `Topped-up $… · Granted $…`; a plain-language status label that names the alert amount: `Above your $X alert`, `Below your $X alert`, `Checking…`, `Offline — showing last known`, or `No USD balance`. (No jargon such as "healthy", and no balance-vs-threshold bar.)
-- **Last updated:** relative time of the last successful fetch, or the error message when the last attempt failed.
+- **Balance:** USD `total_balance`, large, on the left of a header row. Its caption block sits to the right of the balance as stacked lines: `Topped-up $…`, `Granted $…`, and `Updated …`. The balance shrinks (down to 55 % of its 44 pt size) when needed so it never truncates beside the caption. Below the row is a plain-language status label naming the alert amount: `Above your $X alert`, `Below your $X alert`, `Checking…`, `Offline — showing last known`, or `No USD balance`. (No jargon such as "healthy", and no balance-vs-threshold bar.)
+- **Last updated:** relative time of the last successful fetch as the third caption line (with the absolute date/time on hover). When the last attempt failed, the error banner appears below the header row in place of that line.
 - **Alert below:** editable USD amount bound to `thresholdUSD`, with − and + buttons that step the amount by $1 (never below $0). Input accepts `.` or `,` as the decimal separator (`10.50` and `10,50` both mean $10.50), an optional leading `$`, and grouping separators when both are present (`1,234.56`, `1.234,56`).
 - **Refresh every:** whole minutes bound to `refreshMinutes`, range 1–1440, with − and + buttons that step by 1 minute (clamped to the range). Invalid input is flagged and leaves the stored value and timer unchanged. Default 30.
 - **Notifications:** toggle bound to `notificationsEnabled`. If the OS has denied notification permission, show a hint instead of silently failing.
