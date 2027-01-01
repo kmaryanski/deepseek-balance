@@ -383,12 +383,16 @@ struct PopoverView: View {
 
     private var footer: some View {
         HStack {
-            Button("Quit") {
+            Button {
                 NSApp.terminate(nil)
+            } label: {
+                Label("Quit", systemImage: "power")
+                    .font(.system(size: 11.5, weight: .medium))
             }
-            .buttonStyle(.plain)
-            .font(.system(size: 11.5))
-            .foregroundStyle(.secondary)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .keyboardShortcut("q", modifiers: .command)
+            .help("Quit DeepSeek Balance")
             Spacer()
             Text(versionString)
                 .font(.system(size: 10.5))
