@@ -2,7 +2,32 @@
 
 A tiny menu bar (macOS) / system tray (Windows) app that keeps an eye on your DeepSeek API balance. The icon stays quiet while everything is fine, turns red when your balance drops below a threshold you choose, and sends one system notification so you can top up before API calls start failing.
 
-> **Status:** macOS v1.0.0 is implemented (see [`macos/README.md`](macos/README.md)); Windows is planned. The behavior contract for both is [`SPEC.md`](SPEC.md).
+> **Status:** macOS v1.0.1 is implemented (see [`macos/README.md`](macos/README.md)); Windows is planned. The behavior contract for both is [`SPEC.md`](SPEC.md).
+
+## Install (macOS)
+
+Homebrew, via the personal tap [`kmaryanski/tap`](https://github.com/kmaryanski/homebrew-tap) (macOS 13+, Apple Silicon):
+
+```sh
+brew tap kmaryanski/tap
+brew trust kmaryanski/tap
+brew install --cask deepseek-balance
+```
+
+Homebrew 7 asks you to trust third-party taps once. The source stays private; the cask lives in
+[`kmaryanski/homebrew-tap`](https://github.com/kmaryanski/homebrew-tap) and packaged builds are
+published in [`kmaryanski/deepseek-balance-releases`](https://github.com/kmaryanski/deepseek-balance-releases).
+
+The app is ad-hoc signed and not notarized. The cask clears the quarantine flag after installation,
+so it launches without a Gatekeeper prompt. If macOS still blocks it, allow DeepSeekBalance in
+**System Settings → Privacy & Security**.
+
+```sh
+brew upgrade --cask deepseek-balance   # update
+brew uninstall --cask deepseek-balance # remove the app (config stays)
+```
+
+To build from source instead, see [`macos/README.md`](macos/README.md).
 
 ## What it does
 
@@ -17,7 +42,7 @@ A tiny menu bar (macOS) / system tray (Windows) app that keeps an eye on your De
 
 | Platform | Stack | Status | Folder |
 |---|---|---|---|
-| macOS 13+ | Swift, AppKit status item + SwiftUI popover | v1.0.0 implemented | [`macos/`](macos/) |
+| macOS 13+ | Swift, AppKit status item + SwiftUI popover | v1.0.1 implemented | [`macos/`](macos/) |
 | Windows 10/11 | Rust, `tray-icon` / `tao` (planned) | planned | [`windows/`](windows/) |
 
 Both implementations follow the same contract in [`SPEC.md`](SPEC.md), share the config shape in [`config.schema.json`](config.schema.json), and are tested against the sample responses in [`shared/fixtures/`](shared/fixtures/).

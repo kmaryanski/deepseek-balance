@@ -15,7 +15,8 @@ Behavior follows [`../SPEC.md`](../SPEC.md).
 macos/
 ├── Package.swift
 ├── build.sh                          assembles build/DeepSeekBalance.app
-├── install.sh                        builds, copies to /Applications, relaunches from there
+├── install.sh                        local dev: builds, copies to /Applications, relaunches
+├── release.sh                        tests, packages the tap zip + cask; --publish uploads both
 ├── Resources/
 │   ├── Info.plist                    LSUIElement = true, bundle id com.kmaryanski.deepseekapibalance
 │   ├── AppIcon.icns                  app icon: microchip on teal tile (Notifications, Settings, Dock)
@@ -47,8 +48,11 @@ macos/
 cd macos
 swift test          # 31 tests: balance parser, threshold input, alert latch, config store, HTTP client
 ./build.sh          # -> build/DeepSeekBalance.app (ad-hoc signed)
-./install.sh        # build + copy to /Applications/DeepSeekBalance.app + launch from there (recommended)
+./install.sh        # build + copy to /Applications/DeepSeekBalance.app + launch from there (local dev)
 ```
+
+Homebrew users install with `brew tap kmaryanski/tap && brew trust kmaryanski/tap && brew install --cask deepseek-balance`;
+after a Homebrew install, update with `brew upgrade --cask deepseek-balance` rather than `./install.sh`.
 
 > **Install to `/Applications`.** Don't run the app from inside `~/Documents`: macOS privacy
 > protection (TCC) covers Documents, so system daemons (Notification Center, the Settings
@@ -84,6 +88,23 @@ system Helvetica Bold font; no font file is bundled.
 | Below threshold (confirmed) | Red rounded-square chip |
 | Fetch failed before any balance | Neutral template chip; error shown in the popover |
 | Fetch failed after a balance | Last confirmed icon state; popover shows "Offline — showing last known" |
+
+## Releasing (Homebrew tap)
+
+The tap is [`kmaryanski/homebrew-tap`](https://github.com/kmaryanski/homebrew-tap); downloads live in the
+public [`kmaryanski/deepseek-balance-releases`](https://github.com/kmaryanski/deepseek-balance-releases)
+repo because the source repo is private.
+
+1. Bump `CFBundleShortVersionString` in `Resources/Info.plist`.
+2. `./release.sh` — runs tests, builds, writes `build/DeepSeekBalance-<version>.zip`,
+   `build/DeepSeekBalance-<version>.zip.sha256`, and `build/deepseek-balance.rb` (dry run).
+3. `./release.sh --publish` — creates/updates the GitHub release in the public releases repo and
+   updates `Casks/deepseek-balance.rb` in the public tap through `gh`.
+
+Current builds are **arm64 only** (Apple Silicon, macOS 13+) and ad-hoc signed (no notarization);
+the cask declares `depends_on arch: :arm64`. Homebrew 7 quarantines downloaded apps, so the cask's
+`postflight` clears `com.apple.quarantine` from the installed app (no Gatekeeper prompt). Homebrew 7
+also requires `brew trust kmaryanski/tap` before installing from a third-party tap.
 
 ## Local data
 
