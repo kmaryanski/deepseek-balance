@@ -24,6 +24,7 @@ macos/
 │   ├── DeepSeekBalanceCore/          no AppKit; unit-tested
 │   │   ├── Config.swift              config.json load/save (dir 0700, file 0600, atomic rename)
 │   │   ├── DeepSeekClient.swift      GET /user/balance, USD parsing, error mapping
+│   │   ├── ThresholdParser.swift     alert amount input (accepts "." or "," decimals)
 │   │   └── AlertLatch.swift          one notification per below-threshold episode
 │   └── DeepSeekBalance/              menu bar app
 │       ├── DeepSeekBalanceApp.swift  @main, AppDelegate, NSStatusItem + NSPopover
@@ -41,7 +42,7 @@ macos/
 
 ```sh
 cd macos
-swift test          # 25 tests: parser, alert latch, config store, HTTP client
+swift test          # 30 tests: balance parser, threshold input, alert latch, config store, HTTP client
 ./build.sh          # -> build/DeepSeekBalance.app (ad-hoc signed)
 open build/DeepSeekBalance.app
 ```

@@ -304,18 +304,9 @@ final class AppState: ObservableObject {
 
     // MARK: Helpers
 
-    /// Non-negative decimal, optionally prefixed with "$". Returns nil for empty or invalid input.
+    /// Non-negative decimal, optionally prefixed with "$"; accepts "." or "," as decimal separator.
     static func parseThreshold(_ text: String) -> Decimal? {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasPrefix("$") {
-            trimmed = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces)
-        }
-        guard !trimmed.isEmpty,
-              let value = Decimal(string: trimmed, locale: Locale(identifier: "en_US_POSIX")),
-              value >= 0 else {
-            return nil
-        }
-        return value
+        ThresholdParser.parse(text)
     }
 
     static func plainString(_ value: Decimal) -> String {
