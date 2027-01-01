@@ -1,0 +1,126 @@
+# DeepSeek Balance — Specification
+
+This is the behavioral contract for every platform implementation (macOS today, Windows later). If an implementation and this document disagree, the implementation is wrong. Anything not fixed here is an implementation detail.
+
+## 1. Purpose
+
+A menu bar / system tray app that watches the USD balance of a DeepSeek API account. It shows the balance only when clicked, refreshes it every 30 minutes, turns its icon red when the balance falls below a user-configurable threshold, and sends one system notification per threshold crossing.
+
+## 2. DeepSeek API
+
+- **Request:** `GET https://api.deepseek.com/user/balance`
+- **Headers:** `Authorization: Bearer <apiKey>`, `Accept: application/json`
+- **Success (HTTP 200):**
+
+  ```json
+  {
+    "is_available": true,
+    "balance_infos": [
+      {
+        "currency": "USD",
+        "total_balance": "12.43",
+        "granted_balance": "2.43",
+        "topped_up_balance": "10.00"
+      }
+    ]
+  }
+  ```
+
+- All amounts are **decimal strings**; parse them as exact decimals (Swift `Decimal`, Rust `rust_decimal`), never binary floating point for threshold comparisons.
+- `balance_infos` may contain several currencies. **Only the entry with `currency == "USD"` is used.**
+- `balance = total_balance` of the USD entry. Display `topped_up_balance` and `granted_balance` as a secondary caption.
+- `is_available` is stored for display only and does not change threshold logic.
+
+### Result mapping
+
+| Condition | Result |
+|---|---|
+| HTTP 200, USD entry present | `ok(balance, granted, toppedUp, isAvailable)` |
+| HTTP 200, no USD entry | `unavailable` (key valid, no USD balance reported) |
+| HTTP 401 / 403 | `authError` |
+| Network failure, timeout, 5xx, malformed body | `networkError` / `parseError` |
+
+Only an `ok` result may change the icon state or trigger a notification. Errors never alert and never turn the icon red; they keep the last confirmed threshold state and surface as a stale/error indicator in the popover.
+
+## 3. Refresh schedule
+
+- Every **30 minutes** (`1800 s`), aligned to nothing in particular. Timer implementations should allow leeway (a few minutes) so the OS can coalesce the wake-up; a late refresh is fine, a missed one is not.
+- Additionally on: app launch, manual Refresh, and wake from sleep (if more than ~1 minute has passed since the last successful fetch).
+- Requests must not overlap; a manual refresh during an in-flight request is ignored.
+- Request timeout: 15 seconds.
+
+## 4. Threshold and alert latch
+
+- `thresholdUSD` is a non-negative decimal, configured by the user. Default: `10`.
+- Define `below = balance < thresholdUSD` (strictly less than).
+- The app keeps a boolean latch `alerted`:
+  1. On a successful fetch with `below == true` and `alerted == false`: set `alerted = true`; if `notificationsEnabled`, post one notification immediately.
+  2. While `below == true`, nothing further is sent.
+  3. On a successful fetch with `below == false`: set `alerted = false` (re-arm). No notification is sent for recovering.
+- **Changing the threshold** takes effect immediately using the last known balance: if the new threshold makes the account `below` and `alerted == false`, rule 1 applies (one notification if enabled); if it makes it `ok`, the latch re-arms.
+- **Enabling notifications while already below the threshold** counts as rule 1 if the latch is not already set; turning notifications off does not reset the latch.
+- The latch is in-memory only. A relaunch below the threshold alerts once again (that is intended: a fresh launch re-announces an ongoing problem, at most once per launch).
+
+## 5. Icon
+
+The menu bar / tray shows **only an icon — no text, no balance, no account name**.
+
+| Balance state | Icon |
+|---|---|
+| `ok`, not below threshold | Monochrome (template) whale mark, system-tinted |
+| `ok`, below threshold | Same whale mark, red |
+| Error before any successful fetch | Neutral monochrome mark |
+| Error after a successful fetch | Last confirmed state (§2) |
+
+- macOS: template PNG (`isTemplate = true`) for the normal state; non-template red-tinted PNG for the alert state.
+- Windows (later): `normal.ico` / `alert.ico` containing 16, 20, 24, 32, 48 px sizes.
+- If brand assets are missing, both icons fall back to a monochrome/red `dollarsign.circle` system symbol.
+
+## 6. Popover / menu contents
+
+Only shown after a click on the icon.
+
+- **Balance:** USD `total_balance`, large; caption `Topped-up $… · Granted $…`; status label (Healthy / Below threshold / Stale / Offline / Unavailable).
+- **Last updated:** relative time of the last successful fetch, or the error message when the last attempt failed.
+- **Alert below:** editable USD amount bound to `thresholdUSD`.
+- **Notifications:** toggle bound to `notificationsEnabled`. If the OS has denied notification permission, show a hint instead of silently failing.
+- **API key:** masked entry, bound to `apiKey`; stored only in the local config file (§7).
+- **Open at Login:** toggle (macOS `SMAppService.mainApp`; Windows `HKCU\…\Run`).
+- **Refresh** and **Quit**.
+- **First run (no API key):** a short onboarding view asking for the API key and a "Save & Check" action; settings rows appear once a key exists.
+
+## 7. Configuration
+
+- JSON object, validated by [`config.schema.json`](config.schema.json):
+
+  ```json
+  {
+    "apiKey": "sk-…",
+    "thresholdUSD": 10,
+    "notificationsEnabled": true
+  }
+  ```
+
+- **macOS location:** `~/Library/Application Support/DeepSeekBalance/config.json`
+- **Windows location (planned):** `%APPDATA%\DeepSeekBalance\config.json`
+- File permissions: owner read/write only (`0600` on POSIX; per-user profile ACL on Windows). Writes are atomic (temp file + rename) and preserve permissions.
+- The API key is stored **in plaintext in this file, like OpenCode stores its provider credentials**. It is deliberately not in the macOS Keychain or Windows Credential Manager. The file must never be logged, committed, or copied elsewhere.
+- Missing or unreadable config → app starts in first-run state; corrupt JSON → treated as missing, with the corrupt file left untouched.
+
+## 8. Notifications
+
+- One OS notification per alert event (§4), with the default notification sound.
+- Text: title "DeepSeek balance low", body `Balance $12.43 is below your $15.00 alert.` (amounts formatted with two decimals, `$` prefix).
+- Permission is requested from the OS the first time notifications are needed (toggle enabled or first alert with notifications on), not at launch.
+- If permission is denied, no error is raised beyond the hint in the popover.
+
+## 9. Cross-platform parity checklist
+
+Both implementations must satisfy these, verified against `shared/fixtures/`:
+
+1. Picks the USD entry even when it is not first; treats a missing USD entry as `unavailable`.
+2. Compares balances and thresholds as exact decimals (`"9.99"` < `10`, `"10.00"` not < `10`).
+3. Latches: alerts once per crossing, re-arms on recovery, alerts when the threshold is raised above the current balance.
+4. Never alerts or shows red on a failed fetch.
+5. Writes config with owner-only permissions and atomic replace.
+6. Icon shows no text in any state.

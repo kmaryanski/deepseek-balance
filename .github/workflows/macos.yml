@@ -1,0 +1,21 @@
+name: macOS
+
+on:
+  push:
+    paths:
+      - "macos/**"
+      - "shared/**"
+      - ".github/workflows/macos.yml"
+  pull_request:
+    paths:
+      - "macos/**"
+      - "shared/**"
+      - ".github/workflows/macos.yml"
+
+jobs:
+  placeholder:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder
+        run: echo "macOS scaffold — build and test steps land with the Swift sources."

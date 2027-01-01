@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Swift / macOS build output
+macos/.build/
+macos/build/
+macos/DerivedData/
+macos/.swiftpm/
+*.xcuserstate
+xcuserdata/
+
+# Rust / Windows build output
+windows/target/
+*.pdb
+*.exe
+
+# Local secrets and overrides
+*.key
+.env
+.env.*
+config.local.json

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/deepseek-balance/config.schema.json",
+  "title": "DeepSeek Balance configuration",
+  "description": "Local configuration file for the DeepSeek Balance menu bar / tray app. macOS path: ~/Library/Application Support/DeepSeekBalance/config.json; Windows path: %APPDATA%\\DeepSeekBalance\\config.json.",
+  "type": "object",
+  "required": ["apiKey", "thresholdUSD", "notificationsEnabled"],
+  "additionalProperties": false,
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "description": "DeepSeek API key (Bearer token). Stored in plaintext in the local config file with owner-only permissions."
+    },
+    "thresholdUSD": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Alert when the USD total balance drops strictly below this amount. Default: 10."
+    },
+    "notificationsEnabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Post one system notification per threshold crossing. The red icon is shown regardless."
+    }
+  }
+}
