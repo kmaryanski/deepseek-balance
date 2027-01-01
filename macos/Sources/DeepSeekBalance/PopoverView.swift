@@ -31,9 +31,9 @@ struct PopoverView: View {
                 } else {
                     settingsSection
                         .padding(.top, 12)
+                    footer
+                        .padding(.top, 12)
                 }
-                footer
-                    .padding(.top, 12)
             } else {
                 onboarding
                     .padding(.top, 8)
@@ -454,7 +454,7 @@ struct PopoverView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            if state.hasKey, !state.isEditingAPIKey {
+            if state.hasKey {
                 Button {
                     beginEditingAPIKey()
                 } label: {
