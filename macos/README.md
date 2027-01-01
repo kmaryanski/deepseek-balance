@@ -1,4 +1,4 @@
-# DeepSeek Balance for macOS
+# DeepSeek API Balance for macOS
 
 Native menu bar app: **icon only** in the menu bar (DeepSeek whale mark, no text), SwiftUI popover with the balance on click. Built with a Swift package + `build.sh` that assembles `DeepSeekBalance.app`; no Xcode project and no third-party dependencies.
 
@@ -31,7 +31,7 @@ macos/
 │       ├── Notifier.swift            UNUserNotificationCenter permission + low-balance alert
 │       ├── IconAssets.swift          loads PNG assets, SF Symbol fallback
 │       ├── PopoverView.swift         SwiftUI popover (all view states)
-│       ├── Components.swift          StatusPill, ThresholdRail, Banner, SettingRow, field style
+│       ├── Components.swift          StatusPill, Banner, SettingRow, field style
 │       ├── Theme.swift               brand accent (#4D6BFE), semantic colors, sizes
 │       └── Formatting.swift          USD / relative-time formatting
 └── Tests/DeepSeekBalanceCoreTests/   Swift Testing (@Test, #expect) against ../shared/fixtures
@@ -79,4 +79,4 @@ swift scripts/make_icons.swift ../shared/brand/whale-mark.png Resources/Assets
 
 - **API key storage** is plaintext on purpose, like OpenCode's provider credentials; see SPEC §7. Delete the folder above to reset the app.
 - **Notifications** require a real `.app` bundle with a bundle identifier; they do not work when running the bare binary from `.build/`.
-- **Rebuilds** change the ad-hoc code signature. If macOS has cached an older notification permission for the app, re-toggle it in System Settings → Notifications → DeepSeek Balance.
+- **Rebuilds** change the ad-hoc code signature. If macOS has cached an older notification permission for the app, re-toggle it in System Settings → Notifications → DeepSeek API Balance.

@@ -22,8 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.imageScaling = .scaleProportionallyDown
             button.target = self
             button.action = #selector(togglePopover(_:))
-            button.toolTip = "DeepSeek Balance"
-            button.setAccessibilityLabel("DeepSeek Balance")
+            button.toolTip = "DeepSeek API Balance"
+            button.setAccessibilityLabel("DeepSeek API Balance")
         }
         statusItem = item
         updateIcon(below: state.isBelow)
@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func updateIcon(below: Bool) {
         guard let button = statusItem.button else { return }
         button.image = IconAssets.menuBarIcon(alert: below)
-        button.setAccessibilityLabel(below ? "DeepSeek Balance, below threshold" : "DeepSeek Balance")
+        button.setAccessibilityLabel(below ? "DeepSeek API Balance, below threshold" : "DeepSeek API Balance")
     }
 
     /// Accessory apps show no menu bar, but key equivalents such as ⌘V are still routed through
@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenuItem = NSMenuItem()
         mainMenu.addItem(appMenuItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Quit DeepSeek Balance", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit DeepSeek API Balance", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
 
         let editMenuItem = NSMenuItem()

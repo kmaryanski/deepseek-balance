@@ -1,4 +1,4 @@
-# DeepSeek Balance
+# DeepSeek API Balance
 
 A tiny menu bar (macOS) / system tray (Windows) app that keeps an eye on your DeepSeek API balance. The icon stays quiet while everything is fine, turns red when your balance drops below a threshold you choose, and sends one system notification so you can top up before API calls start failing.
 

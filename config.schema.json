@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/deepseek-balance/config.schema.json",
-  "title": "DeepSeek Balance configuration",
-  "description": "Local configuration file for the DeepSeek Balance menu bar / tray app. macOS path: ~/Library/Application Support/DeepSeekBalance/config.json; Windows path: %APPDATA%\\DeepSeekBalance\\config.json.",
+  "title": "DeepSeek API Balance configuration",
+  "description": "Local configuration file for the DeepSeek API Balance menu bar / tray app. macOS path: ~/Library/Application Support/DeepSeekBalance/config.json; Windows path: %APPDATA%\\DeepSeekBalance\\config.json.",
   "type": "object",
   "required": ["apiKey", "thresholdUSD", "notificationsEnabled"],
   "additionalProperties": false,

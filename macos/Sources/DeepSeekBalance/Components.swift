@@ -64,44 +64,6 @@ struct StatusPill: View {
     }
 }
 
-/// Thin bar showing the balance against the alert threshold. The full width is twice the
-/// threshold and the tick sits at the threshold, so the bar crosses the tick exactly when the
-/// account is alerted. Purely visual; the status pill carries the same information in text.
-struct ThresholdRail: View {
-    let balance: Decimal
-    let threshold: Decimal
-    let isBelow: Bool
-
-    var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let balanceValue = Money.doubleValue(balance)
-            let thresholdValue = Money.doubleValue(threshold)
-            let hasThreshold = thresholdValue > 0
-            let rawFraction = hasThreshold ? balanceValue / (thresholdValue * 2) : (balanceValue > 0 ? 1 : 0)
-            let fraction = CGFloat(min(max(rawFraction, 0), 1))
-
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Color.primary.opacity(0.10))
-                    .frame(height: 4)
-                Capsule()
-                    .fill(isBelow ? Theme.danger : Theme.accent)
-                    .frame(width: width * fraction, height: 4)
-                if hasThreshold {
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(Color.primary.opacity(0.35))
-                        .frame(width: 2, height: 10)
-                        .offset(x: width * 0.5 - 1)
-                }
-            }
-            .frame(height: 10)
-        }
-        .frame(height: 10)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Inline message strip with an optional trailing action.
 struct Banner: View {
     let icon: String

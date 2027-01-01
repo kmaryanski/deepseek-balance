@@ -1,4 +1,4 @@
-# DeepSeek Balance — Specification
+# DeepSeek API Balance — Specification
 
 This is the behavioral contract for every platform implementation (macOS today, Windows later). If an implementation and this document disagree, the implementation is wrong. Anything not fixed here is an implementation detail.
 
@@ -84,11 +84,11 @@ The menu bar / tray shows **only an icon — no text, no balance, no account nam
 
 Only shown after a click on the icon.
 
-- **Balance:** USD `total_balance`, large; caption `Topped-up $… · Granted $…`; status label (Healthy / Below threshold / Stale / Offline / Unavailable).
+- **Balance:** USD `total_balance`, large; caption `Topped-up $… · Granted $…`; a plain-language status label that names the alert amount: `Above your $X alert`, `Below your $X alert`, `Checking…`, `Offline — showing last known`, or `No USD balance`. (No jargon such as "healthy", and no balance-vs-threshold bar.)
 - **Last updated:** relative time of the last successful fetch, or the error message when the last attempt failed.
 - **Alert below:** editable USD amount bound to `thresholdUSD`.
 - **Notifications:** toggle bound to `notificationsEnabled`. If the OS has denied notification permission, show a hint instead of silently failing.
-- **API key:** masked entry, bound to `apiKey`; stored only in the local config file (§7).
+- **API key:** once a key is saved it is not shown in the settings rows. A **Change API Key** button (footer) swaps the settings for a masked entry with Save and Cancel, bound to `apiKey`; stored only in the local config file (§7).
 - **Open at Login:** toggle (macOS `SMAppService.mainApp`; Windows `HKCU\…\Run`).
 - **Refresh** and **Quit**.
 - **First run (no API key):** a short onboarding view asking for the API key and a "Save & Check" action; settings rows appear once a key exists.

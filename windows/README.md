@@ -1,4 +1,4 @@
-# DeepSeek Balance for Windows (planned)
+# DeepSeek API Balance for Windows (planned)
 
 System tray app implementing [`../SPEC.md`](../SPEC.md) on Windows 10/11. No code yet — this file records the intended shape so the repo stays symmetric.
 

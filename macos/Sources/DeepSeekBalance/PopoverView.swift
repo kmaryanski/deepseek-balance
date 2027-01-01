@@ -25,8 +25,13 @@ struct PopoverView: View {
                 Divider()
                     .opacity(0.45)
                     .padding(.top, 14)
-                settingsSection
-                    .padding(.top, 12)
+                if state.isEditingAPIKey {
+                    apiKeyEditor
+                        .padding(.top, 12)
+                } else {
+                    settingsSection
+                        .padding(.top, 12)
+                }
                 footer
                     .padding(.top, 12)
             } else {
@@ -68,10 +73,10 @@ struct PopoverView: View {
                     Image(systemName: "dollarsign.circle.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.accent)
-                        .accessibilityLabel("DeepSeek Balance")
+                        .accessibilityLabel("DeepSeek API Balance")
                 }
             }
-            Text("DeepSeek Balance")
+            Text("DeepSeek API Balance")
                 .font(.system(size: 13, weight: .semibold))
             Spacer()
             if state.hasKey {
@@ -107,8 +112,6 @@ struct PopoverView: View {
                 amountRow(balance.total, tint: state.isBelow ? Theme.danger : nil)
                     .opacity(state.isStale ? 0.5 : 1)
                 statusPill
-                ThresholdRail(balance: balance.total, threshold: state.config.thresholdUSD, isBelow: state.isBelow)
-                    .padding(.top, 2)
                 Text("Topped-up \(Money.usd(balance.toppedUp)) · Granted \(Money.usd(balance.granted))")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -204,9 +207,9 @@ struct PopoverView: View {
         } else if state.balance == nil {
             StatusPill(text: "Checking…", color: .secondary)
         } else if state.isBelow {
-            StatusPill(text: "Below threshold", color: Theme.danger)
+            StatusPill(text: "Below your \(Money.usd(state.config.thresholdUSD)) alert", color: Theme.danger)
         } else {
-            StatusPill(text: "Healthy", color: Theme.positive)
+            StatusPill(text: "Above your \(Money.usd(state.config.thresholdUSD)) alert", color: Theme.positive)
         }
     }
 
@@ -265,27 +268,20 @@ struct PopoverView: View {
                 errorLine(error)
             }
 
-            apiKeyBlock
-
             if let error = state.persistError {
                 errorLine(error)
             }
         }
     }
 
-    private var apiKeyBlock: some View {
-        VStack(alignment: .leading, spacing: 6) {
+    /// Shown in place of the settings rows while the user is replacing the API key.
+    private var apiKeyEditor: some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 GlyphTile(systemName: "key.fill")
-                Text("API key")
+                Text("Change API key")
                     .font(.system(size: 13))
                 Spacer()
-                if state.hasKey, !state.apiKeyIsDirty {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Theme.positive)
-                        .accessibilityLabel("API key saved")
-                }
             }
             HStack(spacing: 6) {
                 SecureField("sk-…", text: $state.apiKeyDraft)
@@ -293,19 +289,47 @@ struct PopoverView: View {
                     .font(.system(size: 13, design: .monospaced))
                     .fieldBackground()
                     .focused($apiKeyFocused)
-                    .onSubmit { state.saveAPIKey() }
-                    .accessibilityLabel("DeepSeek API key")
-                if state.canSaveAPIKey {
-                    Button("Save") {
-                        state.saveAPIKey()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .tint(Theme.accent)
+                    .onSubmit { saveAndCloseAPIKey() }
+                    .accessibilityLabel("New DeepSeek API key")
+                Button("Save") {
+                    saveAndCloseAPIKey()
                 }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(Theme.accent)
+                .disabled(!state.canSaveAPIKey)
+                Button("Cancel") {
+                    cancelEditingAPIKey()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
             .padding(.leading, Theme.tileSize + 8)
+            Text("Saving a different key reloads the balance for that account.")
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, Theme.tileSize + 8)
         }
+    }
+
+    private func beginEditingAPIKey() {
+        state.apiKeyDraft = state.config.apiKey
+        state.isEditingAPIKey = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            apiKeyFocused = true
+        }
+    }
+
+    private func saveAndCloseAPIKey() {
+        state.saveAPIKey()
+        apiKeyFocused = false
+    }
+
+    private func cancelEditingAPIKey() {
+        state.cancelEditingAPIKey()
+        apiKeyFocused = false
     }
 
     private var deniedHint: some View {
@@ -393,7 +417,7 @@ struct PopoverView: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack {
+        HStack(spacing: 8) {
             Button {
                 NSApp.terminate(nil)
             } label: {
@@ -403,8 +427,19 @@ struct PopoverView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .keyboardShortcut("q", modifiers: .command)
-            .help("Quit DeepSeek Balance")
-            Spacer()
+            .help("Quit DeepSeek API Balance")
+            Spacer(minLength: 4)
+            if state.hasKey, !state.isEditingAPIKey {
+                Button {
+                    beginEditingAPIKey()
+                } label: {
+                    Label("Change API Key", systemImage: "key.fill")
+                        .font(.system(size: 11.5, weight: .medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Replace the stored DeepSeek API key")
+            }
             Text(versionString)
                 .font(.system(size: 10.5))
                 .foregroundStyle(.tertiary)

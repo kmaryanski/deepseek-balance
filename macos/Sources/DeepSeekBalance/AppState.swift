@@ -42,6 +42,8 @@ final class AppState: ObservableObject {
     @Published private(set) var launchAtLogin = false
     @Published private(set) var launchAtLoginError: String?
     @Published private(set) var persistError: String?
+    /// True while the settings rows are swapped for the "Change API key" editor.
+    @Published var isEditingAPIKey = false
 
     private let store: ConfigStore
     private let client: DeepSeekClient
@@ -244,6 +246,7 @@ final class AppState: ObservableObject {
         let key = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { return }
         apiKeyDraft = key
+        isEditingAPIKey = false
         guard key != config.apiKey else { return }
         config.apiKey = key
         persist()
@@ -255,6 +258,12 @@ final class AppState: ObservableObject {
         isBelow = false
         latch = AlertLatch()
         refresh()
+    }
+
+    /// Leaves the API key editor without changing the stored key or the draft.
+    func cancelEditingAPIKey() {
+        apiKeyDraft = config.apiKey
+        isEditingAPIKey = false
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {

@@ -46,13 +46,13 @@ enum IconAssets {
         let base = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
         if alert {
             let palette = NSImage.SymbolConfiguration(paletteColors: [.systemRed])
-            if let image = NSImage(systemSymbolName: "dollarsign.circle.fill", accessibilityDescription: "DeepSeek Balance, below threshold")?
+            if let image = NSImage(systemSymbolName: "dollarsign.circle.fill", accessibilityDescription: "DeepSeek API Balance, below threshold")?
                 .withSymbolConfiguration(palette.applying(base)) {
                 image.isTemplate = false
                 return image
             }
         }
-        if let image = NSImage(systemSymbolName: "dollarsign.circle", accessibilityDescription: "DeepSeek Balance")?
+        if let image = NSImage(systemSymbolName: "dollarsign.circle", accessibilityDescription: "DeepSeek API Balance")?
             .withSymbolConfiguration(base) {
             image.isTemplate = true
             return image
