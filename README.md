@@ -30,7 +30,7 @@ Both implementations follow the same contract in [`SPEC.md`](SPEC.md), share the
 ├── config.schema.json      JSON schema for config.json
 ├── shared/
 │   ├── fixtures/           sample DeepSeek balance responses for tests
-│   └── brand/              original icon design notes + palette (no third-party artwork)
+│   └── brand/              original icon design notes + palette (docs only, no image files)
 ├── macos/                  Swift menu bar app
 ├── windows/                Windows tray app (planned)
 └── .github/workflows/      path-filtered CI per platform
@@ -40,8 +40,10 @@ Both implementations follow the same contract in [`SPEC.md`](SPEC.md), share the
 
 This is an **unofficial, personal, non-commercial** tool. It is not affiliated with, sponsored, or endorsed by DeepSeek.
 
-"DeepSeek" is a trademark of DeepSeek. The name is used here only to identify the service this tool connects to. No DeepSeek logo, wordmark, or artwork is included or used. No license to DeepSeek's marks is granted, and nothing here should be read as permission to use them as your own branding.
+This repository contains **no DeepSeek images or artwork** — no logo, wordmark, or other third-party image files are bundled or used.
 
-The app icons (a rounded-square chip and a microchip, each with a `$`) are original artwork drawn procedurally by the scripts in [`macos/scripts/`](macos/scripts/). They are not derived from any DeepSeek image. See [`shared/brand/README.md`](shared/brand/README.md) for the design notes.
+"DeepSeek" is a trademark of DeepSeek and is used here only as a name, to identify the service this tool connects to. No license to DeepSeek's marks is granted, and nothing here should be read as permission to use them as your own branding.
+
+All icons are original: the menu bar rounded-square chip with a `$`, the popover mark, and the microchip app icon are drawn procedurally by the scripts in [`macos/scripts/`](macos/scripts/). See [`shared/brand/README.md`](shared/brand/README.md) for the design notes and palette.
 
 This project contains no DeepSeek API keys or account data. It calls only the public, documented `GET /user/balance` endpoint, once per refresh interval (30 minutes by default).
