@@ -17,9 +17,11 @@ macos/
 ├── build.sh                          assembles build/DeepSeekBalance.app
 ├── Resources/
 │   ├── Info.plist                    LSUIElement = true, bundle id local.deepseekbalance
+│   ├── AppIcon.icns                  app icon (Notification Center, notifications, Open panel)
 │   └── Assets/                       PNG sets: menu bar template, menu bar red, brand whale
 ├── scripts/
-│   └── make_icons.swift              regenerates Resources/Assets from ../shared/brand/whale-mark.png
+│   ├── make_icons.swift              regenerates Resources/Assets from ../shared/brand/whale-mark.png
+│   └── make_app_icon.swift           regenerates Resources/AppIcon.icns from the same source
 ├── Sources/
 │   ├── DeepSeekBalanceCore/          no AppKit; unit-tested
 │   │   ├── Config.swift              config.json load/save (dir 0700, file 0600, atomic rename)
@@ -51,6 +53,7 @@ Regenerate the PNG assets (only needed if `../shared/brand/whale-mark.png` chang
 
 ```sh
 swift scripts/make_icons.swift ../shared/brand/whale-mark.png Resources/Assets
+swift scripts/make_app_icon.swift ../shared/brand/whale-mark.png Resources/AppIcon.icns
 ```
 
 ## First run

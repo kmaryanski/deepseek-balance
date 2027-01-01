@@ -22,6 +22,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/Assets "$APP/Contents/Resources/Assets"
+if [ -f Resources/AppIcon.icns ]; then
+    cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+else
+    echo "warning: missing Resources/AppIcon.icns (run scripts/make_app_icon.swift; notifications will show no app icon)" >&2
+fi
 
 for required in MenuBarTemplate.png MenuBarAlert.png WhaleBrand.png; do
     if [ ! -f "$APP/Contents/Resources/Assets/$required" ]; then

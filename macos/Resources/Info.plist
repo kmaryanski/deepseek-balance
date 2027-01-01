@@ -8,6 +8,8 @@
     <string>DeepSeek API Balance</string>
     <key>CFBundleExecutable</key>
     <string>DeepSeekBalance</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>local.deepseekbalance</string>
     <key>CFBundleInfoDictionaryVersion</key>
