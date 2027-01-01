@@ -276,6 +276,11 @@ struct PopoverView: View {
 
             SettingRow(icon: "clock", title: "Refresh every") {
                 HStack(spacing: 0) {
+                    Text("min")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
                     TextField("30", text: Binding(
                         get: { state.refreshMinutesText },
                         set: { state.setRefreshMinutesText($0) }
@@ -287,12 +292,6 @@ struct PopoverView: View {
                     .frame(width: 44)
                     .help("Minutes between automatic balance refreshes (1–1440)")
                     .accessibilityLabel("Refresh interval in minutes")
-                    Text("min")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.leading, 3)
                     Rectangle()
                         .fill(Color.primary.opacity(0.12))
                         .frame(width: 1, height: 16)
