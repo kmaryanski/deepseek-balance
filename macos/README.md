@@ -16,7 +16,7 @@ macos/
 ├── Package.swift
 ├── build.sh                          assembles build/DeepSeekBalance.app
 ├── Resources/
-│   ├── Info.plist                    LSUIElement = true, bundle id local.deepseekbalance
+│   ├── Info.plist                    LSUIElement = true, bundle id com.kmaryanski.deepseekbalance
 │   ├── AppIcon.icns                  app icon (Notification Center, notifications, Open panel)
 │   └── Assets/                       PNG sets: menu bar template, menu bar red, brand whale
 ├── scripts/
