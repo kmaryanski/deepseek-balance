@@ -14,6 +14,7 @@ extension View {
 
 struct PopoverView: View {
     @ObservedObject var state: AppState
+    @FocusState private var apiKeyFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -38,6 +39,14 @@ struct PopoverView: View {
         .padding(16)
         .frame(width: Theme.width)
         .tint(Theme.accent)
+        .onAppear {
+            // Put the cursor in the API key field on first run once the popover window is key.
+            guard !state.hasKey else { return }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                if !state.hasKey { apiKeyFocused = true }
+            }
+        }
     }
 
     // MARK: Header
@@ -283,6 +292,7 @@ struct PopoverView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13, design: .monospaced))
                     .fieldBackground()
+                    .focused($apiKeyFocused)
                     .onSubmit { state.saveAPIKey() }
                     .accessibilityLabel("DeepSeek API key")
                 if state.canSaveAPIKey {
@@ -350,6 +360,7 @@ struct PopoverView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13, design: .monospaced))
                     .fieldBackground()
+                    .focused($apiKeyFocused)
                     .onSubmit { state.saveAPIKey() }
                     .accessibilityLabel("DeepSeek API key")
                 Button("Save & Check") {
