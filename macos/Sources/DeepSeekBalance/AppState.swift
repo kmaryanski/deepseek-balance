@@ -242,6 +242,13 @@ final class AppState: ObservableObject {
         evaluateAlert()
     }
 
+    /// Steps the alert amount by a whole dollar from the −/+ buttons; never goes below $0.
+    func adjustThreshold(by delta: Decimal) {
+        let current = Self.parseThreshold(thresholdText) ?? config.thresholdUSD
+        let updated = max(0, current + delta)
+        setThresholdText(Self.plainString(updated))
+    }
+
     func saveAPIKey() {
         let key = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { return }

@@ -78,6 +78,9 @@ struct PopoverView: View {
             }
             Text("DeepSeek API Balance")
                 .font(.system(size: 13, weight: .semibold))
+            Text(versionString)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(.tertiary)
             Spacer()
             if state.hasKey {
                 if state.isRefreshing {
@@ -155,8 +158,7 @@ struct PopoverView: View {
                 Button("Try Again") {
                     state.refresh()
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .buttonStyle(SoftButtonStyle(prominent: true))
                 .padding(.top, 2)
             }
         }
@@ -218,7 +220,7 @@ struct PopoverView: View {
     private var settingsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SettingRow(icon: "target", title: "Alert below") {
-                HStack(spacing: 3) {
+                HStack(spacing: 0) {
                     Text("$")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -230,11 +232,48 @@ struct PopoverView: View {
                     .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
                     .multilineTextAlignment(.trailing)
-                    .frame(width: 54)
+                    .frame(width: 44)
+                    .help("Alert when the USD balance drops below this amount")
+                    .accessibilityLabel("Alert threshold in US dollars")
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.12))
+                        .frame(width: 1, height: 16)
+                        .padding(.horizontal, 4)
+                    Button {
+                        state.adjustThreshold(by: -1)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.system(size: 10, weight: .semibold))
+                            .frame(width: 22, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Decrease alert amount by $1")
+                    .accessibilityLabel("Decrease alert amount")
+                    Button {
+                        state.adjustThreshold(by: 1)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 10, weight: .semibold))
+                            .frame(width: 22, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Increase alert amount by $1")
+                    .accessibilityLabel("Increase alert amount")
                 }
-                .fieldBackground(borderColor: state.thresholdIsValid ? .clear : Theme.danger.opacity(0.85))
-                .help("Alert when the USD balance drops below this amount")
-                .accessibilityLabel("Alert threshold in US dollars")
+                .padding(.leading, 8)
+                .frame(height: Theme.fieldHeight)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Color.primary.opacity(0.06))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(state.thresholdIsValid ? .clear : Theme.danger.opacity(0.85), lineWidth: 1)
+                )
             }
             if !state.thresholdIsValid {
                 errorLine("Enter a valid amount, for example 10 or 10.00.")
@@ -294,15 +333,13 @@ struct PopoverView: View {
                 Button("Save") {
                     saveAndCloseAPIKey()
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .tint(Theme.accent)
+                .buttonStyle(SoftButtonStyle(prominent: true))
                 .disabled(!state.canSaveAPIKey)
+                .opacity(state.canSaveAPIKey ? 1 : 0.45)
                 Button("Cancel") {
                     cancelEditingAPIKey()
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(SoftButtonStyle())
             }
             .padding(.leading, Theme.tileSize + 8)
             Text("Saving a different key reloads the balance for that account.")
@@ -390,10 +427,9 @@ struct PopoverView: View {
                 Button("Save & Check") {
                     state.saveAPIKey()
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
-                .tint(Theme.accent)
+                .buttonStyle(SoftButtonStyle(prominent: true))
                 .disabled(!state.canSaveAPIKey)
+                .opacity(state.canSaveAPIKey ? 1 : 0.45)
             }
             .padding(.top, 2)
             if let error = state.lastError {
@@ -418,31 +454,24 @@ struct PopoverView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Button {
-                NSApp.terminate(nil)
-            } label: {
-                Label("Quit", systemImage: "power")
-                    .font(.system(size: 11.5, weight: .medium))
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .keyboardShortcut("q", modifiers: .command)
-            .help("Quit DeepSeek API Balance")
-            Spacer(minLength: 4)
             if state.hasKey, !state.isEditingAPIKey {
                 Button {
                     beginEditingAPIKey()
                 } label: {
                     Label("Change API Key", systemImage: "key.fill")
-                        .font(.system(size: 11.5, weight: .medium))
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(SoftButtonStyle())
                 .help("Replace the stored DeepSeek API key")
+                Spacer(minLength: 4)
             }
-            Text(versionString)
-                .font(.system(size: 10.5))
-                .foregroundStyle(.tertiary)
+            Button {
+                NSApp.terminate(nil)
+            } label: {
+                Label("Quit", systemImage: "power")
+            }
+            .buttonStyle(SoftButtonStyle())
+            .keyboardShortcut("q", modifiers: .command)
+            .help("Quit DeepSeek API Balance")
         }
     }
 

@@ -93,6 +93,27 @@ struct Banner: View {
     }
 }
 
+/// Soft-filled rounded button matching the fields: accent-filled for primary actions,
+/// a light fill for secondary ones. Used for Quit, Change API Key, Save, Cancel and Try Again.
+struct SoftButtonStyle: ButtonStyle {
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(prominent ? Color.white : Color.primary.opacity(0.85))
+            .padding(.horizontal, 11)
+            .frame(height: 26)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(prominent ? Theme.accent : Color.primary.opacity(0.07))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 /// Soft-filled rounded field background shared by the threshold field and the API key field.
 struct FieldBackground: ViewModifier {
     var borderColor: Color = .clear
