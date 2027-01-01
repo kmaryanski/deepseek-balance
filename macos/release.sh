@@ -59,7 +59,7 @@ cask "deepseek-balance" do
 
   app "DeepSeekBalance.app"
 
-  uninstall quit: "com.kmaryanski.deepseekapibalance"
+  uninstall quit: "com.kmaryanski.deepseekapibalance2"
 
   postflight_steps do
     run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/DeepSeekBalance.app"]
@@ -74,6 +74,10 @@ cask "deepseek-balance" do
 
   zap trash: [
     "~/Library/Application Support/DeepSeekBalance",
+    "~/Library/Caches/com.kmaryanski.deepseekapibalance2",
+    "~/Library/HTTPStorages/com.kmaryanski.deepseekapibalance2",
+    "~/Library/Preferences/com.kmaryanski.deepseekapibalance2.plist",
+    "~/Library/Saved Application State/com.kmaryanski.deepseekapibalance2.savedState",
     "~/Library/Caches/com.kmaryanski.deepseekapibalance",
     "~/Library/HTTPStorages/com.kmaryanski.deepseekapibalance",
     "~/Library/Preferences/com.kmaryanski.deepseekapibalance.plist",

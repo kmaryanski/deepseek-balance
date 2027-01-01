@@ -2,7 +2,7 @@
 
 A tiny menu bar (macOS) / system tray (Windows) app that keeps an eye on your DeepSeek API balance. The icon stays quiet while everything is fine, turns red when your balance drops below a threshold you choose, and sends one system notification so you can top up before API calls start failing.
 
-> **Status:** macOS v1.0.1 is implemented (see [`macos/README.md`](macos/README.md)); Windows is planned. The behavior contract for both is [`SPEC.md`](SPEC.md).
+> **Status:** macOS v1.0.2 is implemented (see [`macos/README.md`](macos/README.md)); Windows is planned. The behavior contract for both is [`SPEC.md`](SPEC.md).
 
 ## Install (macOS)
 
@@ -42,7 +42,7 @@ To build from source instead, see [`macos/README.md`](macos/README.md).
 
 | Platform | Stack | Status | Folder |
 |---|---|---|---|
-| macOS 13+ | Swift, AppKit status item + SwiftUI popover | v1.0.1 implemented | [`macos/`](macos/) |
+| macOS 13+ | Swift, AppKit status item + SwiftUI popover | v1.0.2 implemented | [`macos/`](macos/) |
 | Windows 10/11 | Rust, `tray-icon` / `tao` (planned) | planned | [`windows/`](windows/) |
 
 Both implementations follow the same contract in [`SPEC.md`](SPEC.md), share the config shape in [`config.schema.json`](config.schema.json), and are tested against the sample responses in [`shared/fixtures/`](shared/fixtures/).

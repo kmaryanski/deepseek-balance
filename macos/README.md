@@ -18,7 +18,7 @@ macos/
 ├── install.sh                        local dev: builds, copies to /Applications, relaunches
 ├── release.sh                        tests, packages the tap zip + cask; --publish uploads both
 ├── Resources/
-│   ├── Info.plist                    LSUIElement = true, bundle id com.kmaryanski.deepseekapibalance
+│   ├── Info.plist                    LSUIElement = true, bundle id com.kmaryanski.deepseekapibalance2
 │   ├── AppIcon.icns                  app icon: microchip on teal tile (Notifications, Settings, Dock)
 │   └── Assets/                       PNG sets: menu bar template, menu bar red, popover microchip
 ├── scripts/
